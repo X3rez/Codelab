@@ -88,7 +88,7 @@ export function PreviewPane() {
           align="end"
           items={PRESETS.map(({ id, icon }) => ({ label: t.preview.viewports[id], icon, checked: id === viewport, onSelect: () => useLayout.getState().set({ viewport: id }) }))}
         >
-          <button type="button" aria-label="Viewport" title={t.preview.viewports[viewport]} className="grid size-7 place-items-center rounded text-muted hover:bg-raised hover:text-text">
+          <button type="button" aria-label={t.preview.viewport} title={t.preview.viewports[viewport]} className="grid size-7 place-items-center rounded text-muted hover:bg-raised hover:text-text">
             {viewport === 'fit' ? <MonitorSmartphone size={15} strokeWidth={1.75} aria-hidden /> : <Current size={15} strokeWidth={1.75} aria-hidden />}
           </button>
         </MenuButton>

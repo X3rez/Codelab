@@ -90,9 +90,9 @@ export function EditorPane() {
   }, [tries]);
 
   return (
-    <section aria-label="Editor" className="flex h-full min-w-0 flex-col bg-bg">
+    <section aria-label={t.editor} className="flex h-full min-w-0 flex-col bg-bg">
       <Tabs />
-      <div className="relative min-h-0 flex-1">
+      <div id="editor-panel" className="relative min-h-0 flex-1">
         <div ref={container} className={clsx('absolute inset-0', (!activeId || state !== 'ready') && 'invisible')} />
         {state === 'loading' && <p className="absolute top-3 left-5 text-muted" role="status">{t.loadingEditor}</p>}
         {state === 'failed' && (
@@ -138,9 +138,14 @@ function Tabs() {
       <div
         ref={list}
         role="tablist"
-        aria-label="Open files"
+        aria-label={t.openFiles}
         className="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]"
         onKeyDown={(event) => {
+          if (event.key === 'Delete' && activeId) {
+            closeTab(activeId);
+            requestAnimationFrame(() => list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
+            return;
+          }
           const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
           const next = step && tabs[tabs.findIndex((tab) => tab.id === activeId) + step];
           if (!next) return;
@@ -154,6 +159,7 @@ function Tabs() {
           return (
             <div
               key={tab.id}
+              role="presentation"
               className={clsx('group flex shrink-0 items-center border-r border-line', active ? 'bg-bg text-text shadow-[inset_0_2px_0_var(--c-accent)]' : 'text-muted hover:text-text')}
               onAuxClick={(event) => event.button === 1 && closeTab(tab.id)}
             >
@@ -162,6 +168,8 @@ function Tabs() {
                 role="tab"
                 data-tab={tab.id}
                 aria-selected={active}
+                aria-controls="editor-panel"
+                aria-keyshortcuts="Delete"
                 tabIndex={active ? 0 : -1}
                 title={path}
                 className="flex h-full items-center gap-2 pr-1 pl-3 text-sm"
@@ -169,9 +177,11 @@ function Tabs() {
               >
                 <FileIcon name={tab.name} />
                 {tab.name}
+                {dirty.has(tab.id) && <span className="sr-only">, {t.explorer.unsaved}</span>}
               </button>
-              <button type="button" aria-label={`${t.close} ${tab.name}`} className="relative mr-1.5 grid size-5 place-items-center rounded hover:bg-raised" onClick={() => closeTab(tab.id)}>
-                {dirty.has(tab.id) && <span role="img" aria-label={t.explorer.unsaved} className="size-2 rounded-full bg-accent group-hover:hidden" />}
+              {/* Tab lists may only hold tabs, so this is for pointers. The Delete key and the palette do the same. */}
+              <button type="button" aria-hidden tabIndex={-1} title={`${t.close} ${tab.name}`} className="relative mr-1.5 grid size-5 place-items-center rounded hover:bg-raised" onClick={() => closeTab(tab.id)}>
+                {dirty.has(tab.id) && <span className="size-2 rounded-full bg-accent group-hover:hidden" />}
                 <X
                   size={13}
                   aria-hidden

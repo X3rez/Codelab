@@ -1,6 +1,5 @@
 import clsx from 'clsx';
-import { Search, X, type LucideIcon } from 'lucide-react';
-import * as m from 'motion/react-m';
+import { Search, type LucideIcon } from 'lucide-react';
 import { Dialog, DropdownMenu, ContextMenu, Tooltip } from 'radix-ui';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { isMac } from './platform';
@@ -8,9 +7,6 @@ import { t } from './strings';
 
 /** "Mod+Enter" -> "⌘ Enter" or "Ctrl Enter". */
 export const shortcut = (keys: string): string => keys.replace('Mod', isMac ? '⌘' : 'Ctrl').replaceAll('+', ' ');
-
-/** How windows enter: quick enough to never wait for it. They leave at once. */
-export const APPEAR = { initial: { opacity: 0, y: -6 }, animate: { opacity: 1, y: 0 } };
 
 /** What should get focus back: the element in use, or the button behind an open menu, because the menu is about to disappear. */
 function focusOrigin(): HTMLElement | null {
@@ -128,7 +124,7 @@ function entries(items: readonly MenuEntry[], Menu: typeof DropdownMenu | typeof
         {Icon && <Icon size={14} strokeWidth={1.75} aria-hidden />}
         <span className="min-w-0 flex-1 truncate">{item.label}</span>
         {(item.hint || item.keys) && <span className="pl-4 text-xs text-muted">{item.hint ?? shortcut(item.keys ?? '')}</span>}
-        {item.checked && <span className="size-1.5 rounded-full bg-accent" aria-label="Selected" />}
+        {item.checked && <span className="size-1.5 rounded-full bg-accent" role="img" aria-label={t.selected} />}
       </Menu.Item>
     );
   });
@@ -187,42 +183,6 @@ export function ConfirmDialog(props: { open: boolean; title: string; description
   );
 }
 
-/** Centered window for tasks that need more room than a menu. */
-export function Modal(props: { open: boolean; onClose(): void; title: string; description?: string; wide?: boolean; children: ReactNode }) {
-  return (
-    <Dialog.Root open={props.open} onOpenChange={(open) => !open && props.onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <DialogBody
-          asChild
-          {...(!props.description && { 'aria-describedby': undefined })}
-          // Fields that use Escape themselves, such as a rename, mark it so the window stays open.
-          onEscapeKeyDown={(event) => event.target instanceof HTMLElement && event.target.dataset.ownEscape !== undefined && event.preventDefault()}
-        >
-          <m.div
-            {...APPEAR}
-            className={clsx(
-              'fixed top-[8vh] left-1/2 z-50 flex max-h-[84vh] w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col rounded-lg border border-line bg-raised outline-none',
-              props.wide ? 'max-w-3xl' : 'max-w-lg',
-            )}
-          >
-            <header className="flex shrink-0 items-start gap-4 pt-4 pr-3 pb-3 pl-5">
-              <div className="min-w-0 flex-1">
-                <Dialog.Title className="text-base font-semibold">{props.title}</Dialog.Title>
-                {props.description && <Dialog.Description className="text-muted">{props.description}</Dialog.Description>}
-              </div>
-              <Dialog.Close aria-label={t.close} className="grid size-7 shrink-0 place-items-center rounded text-muted hover:bg-surface hover:text-text pointer-coarse:size-9">
-                <X size={15} aria-hidden />
-              </Dialog.Close>
-            </header>
-            {props.children}
-          </m.div>
-        </DialogBody>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
 export const FIELD = 'h-8 min-w-0 rounded border border-line bg-bg px-2 text-text placeholder:text-muted pointer-coarse:h-10';
 
 export function SearchField({ label, value, onChange, className, autoFocus }: { label: string; value: string; onChange(value: string): void; className?: string; autoFocus?: boolean }) {
@@ -239,5 +199,41 @@ export function SearchField({ label, value, onChange, className, autoFocus }: { 
         className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
       />
     </label>
+  );
+}
+
+/** Tabs that switch the panel with the id `panel`. Arrow keys move between them, as in any tab list. */
+export function TabList<T extends string>(props: { label: string; panel: string; tabs: readonly { id: T; label: string; count?: number }[]; current: T; onChange(id: T): void; className?: string; tabClassName?: string }) {
+  const { label, panel, tabs, current, onChange, className, tabClassName } = props;
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      className={clsx('flex', className)}
+      onKeyDown={(event) => {
+        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        const index = tabs.findIndex((tab) => tab.id === current);
+        const next = step && tabs[(index + step + tabs.length) % tabs.length];
+        if (!next) return;
+        onChange(next.id);
+        event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[tabs.indexOf(next)]?.focus();
+      }}
+    >
+      {tabs.map(({ id, label: name, count = 0 }) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={current === id}
+          aria-controls={panel}
+          tabIndex={current === id ? 0 : -1}
+          onClick={() => onChange(id)}
+          className={clsx('flex items-center gap-1.5 whitespace-nowrap', current === id ? 'font-semibold text-text' : 'text-muted hover:text-text', tabClassName)}
+        >
+          {name}
+          {count > 0 && <span className="text-xs tabular-nums text-warn">{count}</span>}
+        </button>
+      ))}
+    </div>
   );
 }

@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from 'react';
 import { SNIPPET_CATEGORIES, SNIPPET_LANGUAGES, type Snippet, type SnippetCategory, type SnippetLanguage } from '@/core/snippets/types';
-import { Button, FIELD, Modal } from '@/ui/controls';
+import { Button, FIELD } from '@/ui/controls';
+import { Modal } from '@/ui/Modal';
 import { t } from '@/ui/strings';
-import { languageLabel } from './SnippetsPanel';
+import { languageLabel } from './labels';
 
 export type SnippetDraft = Omit<Snippet, 'id'> & { id?: string };
 
 const text = t.snippets.form;
 
-export function SnippetForm({ draft, onSave, onClose }: { draft: SnippetDraft; onSave(snippet: SnippetDraft): void; onClose(): void }) {
+export default function SnippetForm({ draft, onSave, onClose }: { draft: SnippetDraft; onSave(snippet: SnippetDraft): void; onClose(): void }) {
   const [values, setValues] = useState(draft);
   const [tried, setTried] = useState(false);
   const change = (changes: Partial<SnippetDraft>) => setValues((current) => ({ ...current, ...changes }));

@@ -9,7 +9,8 @@ import { useMobile } from '@/features/shell/useMobile';
 import { directCommands, listFor, promptFor, type Command, type Prompt } from '@/state/commands';
 import { openDialog, openPalette, useDialogs, type PalettePage } from '@/state/dialogs';
 import { attemptAsync } from '@/state/notices';
-import { APPEAR, DialogBody, shortcut } from '@/ui/controls';
+import { DialogBody, shortcut } from '@/ui/controls';
+import { APPEAR, Motion } from '@/ui/Motion';
 import { t } from '@/ui/strings';
 
 /** Titles of the pages, named after the command that leads to each one. */
@@ -38,20 +39,25 @@ export function CommandPalette() {
     <Dialog.Root open={open} onOpenChange={(next) => !next && openDialog(null)}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <DialogBody
-          asChild
-          aria-describedby={undefined}
-          onCloseAutoFocus={() => {
-            const action = pending.current;
-            pending.current = null;
-            if (action) setTimeout(() => attemptAsync(action));
-          }}
-        >
-          <m.div {...APPEAR} className="fixed top-[10vh] left-1/2 z-50 flex max-h-[min(28rem,70vh)] w-[calc(100vw-1.5rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-line bg-raised outline-none">
-            <Dialog.Title className="sr-only">{t.palette.title}</Dialog.Title>
-            <Page key={page} page={page} finish={finish} />
-          </m.div>
-        </DialogBody>
+        <Motion>
+          <DialogBody
+            asChild
+            aria-describedby={undefined}
+            onCloseAutoFocus={() => {
+              const action = pending.current;
+              pending.current = null;
+              if (action) setTimeout(() => attemptAsync(action));
+            }}
+          >
+            <m.div
+              {...APPEAR}
+              className="fixed top-[10vh] left-1/2 z-50 flex max-h-[min(28rem,70vh)] w-[calc(100vw-1.5rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-line bg-raised outline-none"
+            >
+              <Dialog.Title className="sr-only">{t.palette.title}</Dialog.Title>
+              <Page key={page} page={page} finish={finish} />
+            </m.div>
+          </DialogBody>
+        </Motion>
       </Dialog.Portal>
     </Dialog.Root>
   );
@@ -63,7 +69,12 @@ function Page({ page, finish }: { page: PalettePage; finish(action: () => unknow
 }
 
 const Back = () => (
-  <button type="button" aria-label={t.palette.back} onClick={() => openPalette()} className="grid size-7 shrink-0 place-items-center rounded text-muted hover:bg-surface hover:text-text pointer-coarse:size-9">
+  <button
+    type="button"
+    aria-label={t.palette.back}
+    onClick={() => openPalette()}
+    className="grid size-7 shrink-0 place-items-center rounded text-muted hover:bg-surface hover:text-text pointer-coarse:size-9"
+  >
     <ArrowLeft size={15} aria-hidden />
   </button>
 );
@@ -132,7 +143,7 @@ function ListPage({ page, finish }: { page: PalettePage; finish(action: () => un
                   className="flex min-h-8 cursor-pointer items-center gap-3 rounded px-2 data-[selected=true]:bg-selection data-[selected=true]:[--c-muted:var(--c-text)] pointer-coarse:min-h-11"
                 >
                   <span className="min-w-0 flex-1 truncate">{command.label}</span>
-                  {command.checked && <span className="size-1.5 shrink-0 rounded-full bg-accent" role="img" aria-label="Selected" />}
+                  {command.checked && <span className="size-1.5 shrink-0 rounded-full bg-accent" role="img" aria-label={t.selected} />}
                   {(command.hint || command.keys) && <span className={clsx('shrink-0 text-xs text-muted', !command.hint && 'max-md:hidden')}>{command.hint ?? shortcut(command.keys ?? '')}</span>}
                 </Menu.Item>
               ))}

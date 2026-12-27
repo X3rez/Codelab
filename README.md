@@ -10,7 +10,9 @@ An interactive code playground that runs entirely in the browser. Write, run and
 | `npm run build` | Type-check and build for production |
 | `npm run typecheck` | Check types only |
 | `npm test` | Unit tests |
-| `npm run test:e2e` | Build and run the browser tests (needs Google Chrome) |
+| `npm run test:e2e` | Build and run the browser tests, including accessibility and memory checks (needs Google Chrome) |
+
+To publish it, serve the `dist` folder from any static host over HTTPS, at the root of a domain. The browser needs HTTPS for the clipboard and for detecting a project that is open in two tabs.
 
 ## Shortcuts
 
@@ -26,6 +28,8 @@ An interactive code playground that runs entirely in the browser. Write, run and
 
 While focus is inside a previewed page, the page receives the keys and these shortcuts do not work. Click outside the page first. Monaco's own two-step shortcuts that start with Ctrl/Cmd + K are not available.
 
+In the editor, Tab indents. Press Ctrl + M (Ctrl + Shift + M on a Mac), or choose "Switch what the Tab key does" in the command palette, to make Tab move to the next control instead.
+
 ## How code runs
 
 **Scripts** run in a Web Worker created by a hidden iframe with `sandbox="allow-scripts"`. The iframe has an opaque origin and the Worker inherits it, so user code cannot reach CodeLab's page, IndexedDB or localStorage. Each run gets a new Worker.
@@ -35,6 +39,31 @@ While focus is inside a previewed page, the page receives the keys and these sho
 Both send console output through a `MessagePort`. CodeLab checks the sender, the run and the shape of every message, and only ever shows it as text.
 
 Network requests are blocked by a Content Security Policy unless the project allows them.
+
+## How the code is organized
+
+| Folder | Responsibility |
+|---|---|
+| `src/core/toolchain` | TypeScript compiler, module linking and loop checks, in a worker |
+| `src/core/execution` | Execution engines: Web Worker for scripts, iframe for pages |
+| `src/sandbox` | Code that runs next to the user's code: console bridge and runtimes |
+| `src/core/vfs`, `projects`, `storage` | Virtual files, project import and export, IndexedDB |
+| `src/core/snippets`, `templates`, `themes`, `commands` | Content, themes and command search |
+| `src/editor` | Everything that touches Monaco |
+| `src/state` | Zustand stores and the actions that change them |
+| `src/features`, `src/ui` | React interface. All interface texts are in `src/ui/strings.ts` |
+
+`src/core` does not use React, so most of it is tested without a browser.
+
+### Adding a language
+
+1. Register it in `src/core/languages/registry.ts` and load its Monaco support in `src/editor/monaco.ts`. It can now be edited.
+2. If it compiles to JavaScript, implement `Compiler` (`src/core/toolchain/build.ts`) and return it from the loader in `src/core/toolchain/worker.ts`.
+3. If it runs in another way, implement `ExecutionEngine` (`src/core/execution/types.ts`) and add it to the list in `src/state/run.ts`.
+
+## Loading and memory
+
+The interface appears first. The editor, the windows, the compiler, the formatter and ZIP support are separate files that load when needed. The compiler and the formatter run in workers that close when idle. A build is about 24 MB, mostly TypeScript, but a session only downloads what it uses.
 
 ## Limits of the isolation
 

@@ -28,7 +28,7 @@ export const THEMES: readonly Theme[] = [
     label: 'CodeLab Dark',
     kind: 'dark',
     ui: { bg: '#14171a', surface: '#1a1e22', raised: '#22272c', line: '#2a3036', text: '#d9dee3', muted: '#8c959e', accent: '#e8a33d', onAccent: '#1a1204', error: '#f0776c', warn: '#e0b050', ok: '#7fbf8e', info: '#7eb0d9', selection: '#34414d' },
-    syntax: { comment: '#7a848d', keyword: '#d9a5c7', string: '#a8c48a', number: '#e0a878', type: '#7fc4be', function: '#9bbbe3', variable: '#d9dee3', tag: '#d9a5c7', attribute: '#9bbbe3', punctuation: '#a3acb5' },
+    syntax: { comment: '#7e8891', keyword: '#d9a5c7', string: '#a8c48a', number: '#e0a878', type: '#7fc4be', function: '#9bbbe3', variable: '#d9dee3', tag: '#d9a5c7', attribute: '#9bbbe3', punctuation: '#a3acb5' },
   },
   {
     id: 'codelab-light',
@@ -42,7 +42,7 @@ export const THEMES: readonly Theme[] = [
     label: 'Midnight',
     kind: 'dark',
     ui: { bg: '#0b0e18', surface: '#111524', raised: '#191e30', line: '#232a40', text: '#d3d9ea', muted: '#8089a5', accent: '#8fa8ff', onAccent: '#0b0e18', error: '#ff7b86', warn: '#e6bb62', ok: '#74cfa0', info: '#74bdf2', selection: '#2b3763' },
-    syntax: { comment: '#737c99', keyword: '#b79cff', string: '#8fd6a8', number: '#f2a97e', type: '#6fd0dc', function: '#8fb8ff', variable: '#d3d9ea', tag: '#b79cff', attribute: '#8fb8ff', punctuation: '#99a2bd' },
+    syntax: { comment: '#77809d', keyword: '#b79cff', string: '#8fd6a8', number: '#f2a97e', type: '#6fd0dc', function: '#8fb8ff', variable: '#d3d9ea', tag: '#b79cff', attribute: '#8fb8ff', punctuation: '#99a2bd' },
   },
   {
     id: 'nord',

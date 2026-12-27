@@ -57,7 +57,8 @@ describe('themes', () => {
     const minimum = highContrast ? 7 : 4.5;
     const low: string[] = [];
     const check = (name: string, color: string, on: string) => contrast(color, on) < minimum && low.push(`${name} ${contrast(color, on).toFixed(2)}`);
-    for (const [name, color] of Object.entries(syntax)) check(`syntax.${name}`, color, ui.bg);
+    // The current line of the editor uses the surface color.
+    for (const [name, color] of Object.entries(syntax)) for (const surface of ['bg', 'surface'] as const) check(`syntax.${name} on ${surface}`, color, ui[surface]);
     for (const surface of ['bg', 'surface', 'raised'] as const) {
       for (const name of ['text', 'muted', 'accent', 'error'] as const) check(`${name} on ${surface}`, ui[name], ui[surface]);
     }

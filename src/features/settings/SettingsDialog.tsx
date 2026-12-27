@@ -4,7 +4,8 @@ import { THEMES, type Theme } from '@/core/themes/themes';
 import { openDialog, useDialogs } from '@/state/dialogs';
 import { useLayout } from '@/state/layout';
 import { FONT_FAMILIES, useSettings } from '@/state/settings';
-import { Button, ConfirmDialog, FIELD, Modal } from '@/ui/controls';
+import { Button, ConfirmDialog, FIELD } from '@/ui/controls';
+import { Modal } from '@/ui/Modal';
 import { t } from '@/ui/strings';
 
 const text = t.settings;

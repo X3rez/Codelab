@@ -1,10 +1,13 @@
-import { archiveName, exportProject, importProject, MAX_ZIP_BYTES } from '@/core/projects/archive';
 import { t } from '@/ui/strings';
 import { notify } from './notices';
 import { createAndOpen, readProject } from './workspace';
 
+/** ZIP support loads the first time it is used. */
+const loadArchive = () => import('@/core/projects/archive');
+
 export async function downloadProject(id: string): Promise<void> {
   const { project, contents } = await readProject(id);
+  const { archiveName, exportProject } = await loadArchive();
   const url = URL.createObjectURL(new Blob([exportProject(project, contents)], { type: 'application/zip' }));
   const link = document.createElement('a');
   link.href = url;
@@ -15,6 +18,7 @@ export async function downloadProject(id: string): Promise<void> {
 
 /** Imports a ZIP as a new project, so it can never overwrite an existing one. */
 export async function importFile(file: File): Promise<void> {
+  const { importProject, MAX_ZIP_BYTES } = await loadArchive();
   if (file.size > MAX_ZIP_BYTES) throw new Error(t.projects.tooLarge);
   const { seed, skipped } = importProject(new Uint8Array(await file.arrayBuffer()), file.name.replace(/\.zip$/i, '') || t.projects.untitled);
   await createAndOpen(seed);

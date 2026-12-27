@@ -17,7 +17,7 @@ import { isActive, run, stop, useRun } from './run';
 import { useSettings } from './settings';
 import { allSnippets, loadSnippets, useSnippets } from './snippets';
 import { downloadProject, pickAndImport } from './transfer';
-import { addNode, changeLanguage, createAndOpen, openFile, openProject, renameProject, repository, saveAll, useWorkspace } from './workspace';
+import { addNode, changeLanguage, closeTab, createAndOpen, openFile, openProject, renameProject, repository, saveAll, useWorkspace } from './workspace';
 
 export interface Command extends Searchable {
   id: string;
@@ -64,9 +64,12 @@ export function rootCommands(mobile: boolean): Command[] {
     canEdit && { id: 'snippet', group: g.edit, label: c.snippet, keywords: 'library code', action: 'snippet' },
     canEdit && { id: 'language', group: g.edit, label: c.language, keywords: 'javascript typescript html css json extension', action: 'language' },
 
+    canEdit && { id: 'tab-focus', group: g.edit, label: c.tabFocus, hint: 'Ctrl M', keywords: 'keyboard accessibility leave move focus indent', action: () => getEngine()?.toggleTabFocus() },
+
     { id: 'go-to-file', group: g.files, label: c.goToFile, keywords: 'open switch tab', action: 'go-to-file' },
     !readOnly && { id: 'new-file', group: g.files, label: c.newFile, keywords: 'create add', action: 'new-file' },
     !readOnly && { id: 'new-folder', group: g.files, label: c.newFolder, keywords: 'create add directory', action: 'new-folder' },
+    Boolean(node) && { id: 'close-file', group: g.files, label: c.closeFile, keywords: 'tab', action: () => node && closeTab(node.id) },
     !readOnly && { id: 'save', group: g.files, label: c.save, keys: SHORTCUTS.save, action: saveAll },
 
     { id: 'new-project', group: g.projects, label: c.newProject, keywords: 'create template playground javascript typescript web', action: 'new-project' },

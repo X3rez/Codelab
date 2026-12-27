@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Check, ChevronRight, Copy, CornerDownLeft, Pencil, Plus, Star, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { languageOf } from '@/core/languages/registry';
 import { fitsIn, searchSnippets, SNIPPET_CATEGORIES, SNIPPET_LANGUAGES, type Snippet, type SnippetCategory, type SnippetLanguage } from '@/core/snippets/types';
 import { getEngine } from '@/state/actions';
@@ -10,7 +10,11 @@ import { allSnippets, deleteSnippet, isCustom, loadSnippets, saveSnippet, toggle
 import { useWorkspace } from '@/state/workspace';
 import { ConfirmDialog, FIELD, IconButton, SearchField } from '@/ui/controls';
 import { t } from '@/ui/strings';
-import { SnippetForm, type SnippetDraft } from './SnippetForm';
+import { ErrorBoundary } from '@/ui/ErrorBoundary';
+import { languageLabel } from './labels';
+import type { SnippetDraft } from './SnippetForm';
+
+const SnippetForm = lazy(() => import('./SnippetForm'));
 
 type Scope = 'all' | 'favorites' | 'mine' | SnippetCategory;
 
@@ -72,7 +76,13 @@ export function SnippetsPanel() {
           <Item key={snippet.id} snippet={snippet} favorite={favorites.includes(snippet.id)} language={language} onEdit={() => setDraft(snippet)} onDelete={() => setDeleting(snippet)} />
         ))}
       </ul>
-      {draft && <SnippetForm draft={draft} onClose={() => setDraft(null)} onSave={(snippet) => saveSnippet(snippet).then(() => setDraft(null), fail)} />}
+      {draft && (
+        <ErrorBoundary fallback={<p role="alert" className="p-3 text-error">{t.snippets.formFailed}</p>}>
+          <Suspense fallback={null}>
+            <SnippetForm draft={draft} onClose={() => setDraft(null)} onSave={(snippet) => saveSnippet(snippet).then(() => setDraft(null), fail)} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
       <ConfirmDialog
         open={deleting !== null}
         title={t.snippets.deleteTitle(deleting?.name ?? '')}
@@ -150,6 +160,3 @@ function Item({ snippet, favorite, language, onEdit, onDelete }: { snippet: Snip
     </li>
   );
 }
-
-const LABELS: Record<SnippetLanguage, string> = { javascript: 'JavaScript', typescript: 'TypeScript', html: 'HTML', css: 'CSS', json: 'JSON', markdown: 'Markdown' };
-export const languageLabel = (language: SnippetLanguage): string => LABELS[language];

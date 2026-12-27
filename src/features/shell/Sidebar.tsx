@@ -1,7 +1,7 @@
-import clsx from 'clsx';
 import { Explorer } from '@/features/explorer/Explorer';
 import { SnippetsPanel } from '@/features/snippets/SnippetsPanel';
 import { useLayout } from '@/state/layout';
+import { TabList } from '@/ui/controls';
 import { t } from '@/ui/strings';
 
 export function Sidebar() {
@@ -12,21 +12,8 @@ export function Sidebar() {
   ] as const;
   return (
     <aside className="flex h-full min-w-0 flex-col bg-surface">
-      <div role="tablist" aria-label="Sidebar" className="flex h-9 shrink-0 border-b border-line px-1">
-        {tabs.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={view === id}
-            onClick={() => useLayout.getState().set({ sidebarView: id })}
-            className={clsx('px-2', view === id ? 'font-semibold text-text' : 'text-muted hover:text-text')}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="min-h-0 flex-1">{view === 'files' ? <Explorer /> : <SnippetsPanel />}</div>
+      <TabList label={t.layout.sidebar} panel="sidebar-panel" tabs={tabs} current={view} onChange={(sidebarView) => useLayout.getState().set({ sidebarView })} className="h-9 shrink-0 border-b border-line px-1" tabClassName="px-2" />
+      <div id="sidebar-panel" role="tabpanel" aria-label={tabs.find((tab) => tab.id === view)?.label} className="min-h-0 flex-1">{view === 'files' ? <Explorer /> : <SnippetsPanel />}</div>
     </aside>
   );
 }

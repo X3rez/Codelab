@@ -34,13 +34,12 @@ export function TopBar() {
         <Tip label={t.palette.open} keys={SHORTCUTS.palette}>
           <button
             type="button"
-            aria-label={t.palette.open}
             onClick={() => openPalette()}
             className="mr-1 flex h-7 items-center gap-2 rounded px-1.5 text-muted transition-colors duration-100 hover:bg-raised hover:text-text lg:border lg:border-line lg:pr-2 lg:pl-2.5 pointer-coarse:h-9 pointer-coarse:px-2.5"
           >
             <Search size={14} strokeWidth={1.75} aria-hidden />
-            <span className="max-lg:hidden">{t.palette.open}</span>
-            <kbd className="pl-3 font-sans text-xs max-lg:hidden">{shortcut(SHORTCUTS.palette)}</kbd>
+            <span className="max-lg:sr-only">{t.palette.open}</span>
+            <kbd aria-hidden className="pl-3 font-sans text-xs max-lg:hidden">{shortcut(SHORTCUTS.palette)}</kbd>
           </button>
         </Tip>
         <IconButton className="max-sm:hidden" icon={RotateCcw} label={t.restart} disabled={!count} onClick={run} />

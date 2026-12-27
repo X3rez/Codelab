@@ -140,6 +140,11 @@ export class EditorEngine {
     await this.editor?.getAction('editor.action.formatDocument')?.run();
   }
 
+  /** Makes Tab leave the editor instead of indenting, for people who use only the keyboard. */
+  toggleTabFocus(): void {
+    this.editor?.trigger('codelab', 'editor.action.toggleTabFocusMode', null);
+  }
+
   /** Inserts text at every cursor as one undoable edit. Returns false when the file cannot be edited. */
   insert(text: string): boolean {
     const editor = this.editor;

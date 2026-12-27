@@ -279,7 +279,7 @@ function NameInput(props: { depth: number; kind: VfsNode['kind']; parentId: stri
     <div className="px-2 py-px" style={{ paddingLeft: 8 + depth * 14 }}>
       <input
         autoFocus
-        aria-label={kind === 'file' ? 'File name' : 'Folder name'}
+        aria-label={kind === 'file' ? t.explorer.fileName : t.explorer.folderName}
         aria-invalid={Boolean(visible)}
         value={name}
         placeholder={kind === 'file' ? t.explorer.filePlaceholder : t.explorer.folderPlaceholder}

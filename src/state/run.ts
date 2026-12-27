@@ -6,6 +6,7 @@ import { WorkerEngine } from '@/core/execution/worker-engine';
 import { ToolchainClient } from '@/core/toolchain/client';
 import type { Diagnostic, EmittedFile } from '@/core/toolchain/types';
 import { entryOf } from '@/core/projects/create';
+import { t } from '@/ui/strings';
 import { appendEntry, clearConsole } from './console';
 import { useSettings } from './settings';
 import { sourceFiles, useWorkspace } from './workspace';
@@ -48,7 +49,7 @@ export function run(): void {
   if (!entry) {
     coordinator.stop();
     useRun.setState({ status: 'error', ms: null });
-    system('error', project.mode === 'web' ? 'Add an index.html file to run this project.' : 'Add a .js or .ts file to run this project.');
+    system('error', project.mode === 'web' ? t.runs.noPage : t.runs.noScript);
     return;
   }
 
@@ -78,11 +79,10 @@ export function run(): void {
       appendEntry({ level: message.level, content: { type: 'message', message, frames }, location: frames[0] ?? locator.locate(message.origin ?? '') });
     },
     onEnd(result) {
-      const seconds = (ms: number) => `${Math.round(ms / 100) / 10} s`;
-      if (result.outcome === 'blocked') system('error', `Stopped: the code blocked for more than ${seconds(BLOCK_MS)}. Look for a loop that never ends.`);
-      if (result.outcome === 'timeout') system('warn', `Stopped at the ${settings.maxSeconds} s limit. You can change it in Settings.`);
-      if (result.outcome === 'crashed') system('error', project.mode === 'web' ? 'The page left the preview, so CodeLab closed it.' : 'The sandbox could not start. Run the code again.');
-      if (result.outcome === 'internal') system('error', `CodeLab could not run this project: ${result.message}`);
+      if (result.outcome === 'blocked') system('error', t.runs.blocked(BLOCK_MS / 1000));
+      if (result.outcome === 'timeout') system('warn', t.runs.timeout(settings.maxSeconds));
+      if (result.outcome === 'crashed') system('error', project.mode === 'web' ? t.runs.pageLeft : t.runs.noSandbox);
+      if (result.outcome === 'internal') system('error', t.runs.internal(result.message));
       const status: RunStatus = result.outcome === 'success' ? 'success' : result.outcome === 'stopped' ? 'stopped' : 'error';
       useRun.setState({ status, ms: result.outcome === 'invalid' ? null : result.ms });
     },

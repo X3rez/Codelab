@@ -11,7 +11,7 @@ import { useRun } from '@/state/run';
 import { useSettings } from '@/state/settings';
 import { useEditorStatus } from '@/features/editor/EditorPane';
 import { useWorkspace } from '@/state/workspace';
-import { IconButton } from '@/ui/controls';
+import { IconButton, TabList } from '@/ui/controls';
 import { FileIcon } from '@/ui/FileIcon';
 import { t } from '@/ui/strings';
 import { entryText } from './text';
@@ -42,28 +42,14 @@ export function ConsolePane() {
   return (
     <section aria-label={t.console.title} className="flex h-full min-w-0 flex-col bg-bg">
       <header className="flex h-9 shrink-0 items-center border-b border-line bg-surface pr-1">
-        <div role="tablist" aria-label="Results" className="flex h-full min-w-0">
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={current === item.id}
-              onClick={() => useLayout.getState().set({ consoleTab: item.id })}
-              className={clsx('flex h-full items-center gap-1.5 px-3 whitespace-nowrap', current === item.id ? 'font-semibold text-text' : 'text-muted hover:text-text')}
-            >
-              {item.label}
-              {'count' in item && item.count > 0 && <span className="text-xs tabular-nums text-warn">{item.count}</span>}
-            </button>
-          ))}
-        </div>
+        <TabList label={t.layout.results} panel="results-panel" tabs={tabs} current={current} onChange={(consoleTab) => useLayout.getState().set({ consoleTab })} className="h-full min-w-0" tabClassName="px-3" />
         <span className="ml-auto truncate px-2 text-xs text-muted tabular-nums" role="status" data-testid="run-status" data-status={status}>
           {t.status[status]}
           {ms !== null && ` · ${ms < 1000 ? `${ms.toFixed(ms < 10 ? 1 : 0)} ms` : `${(ms / 1000).toFixed(2)} s`}`}
         </span>
         <IconButton className="max-md:hidden" icon={maximized ? Minimize2 : Maximize2} label={maximized ? t.layout.restore : t.layout.maximize('console')} onClick={() => useLayout.getState().toggleMaximized('console')} />
       </header>
-      <div className="min-h-0 flex-1">
+      <div id="results-panel" role="tabpanel" aria-label={tabs.find((item) => item.id === current)?.label} className="min-h-0 flex-1">
         {current === 'console' && <Output />}
         {current === 'problems' && <Problems />}
         {current === 'compiled' && <Compiled />}
@@ -112,7 +98,7 @@ function Output() {
     <div className="flex h-full flex-col">
       <div className="flex h-9 shrink-0 items-center gap-1 border-b border-line px-1.5">
         <select
-          aria-label="Message type"
+          aria-label={t.console.messageType}
           value={filter}
           onChange={(event) => useConsole.setState({ filter: event.target.value as ConsoleFilter })}
           className="h-6 rounded bg-surface px-1 text-xs text-text"
@@ -256,7 +242,7 @@ function Problems() {
       {problems.map(({ path = '', line = 1, column = 1, message, severity, code }, index) => (
         <li key={index}>
           <button type="button" onClick={() => goTo({ path, line, column })} className="flex w-full items-start gap-2 px-3 py-1 text-left hover:bg-surface">
-            {severity === 'error' ? <CircleX size={14} className="mt-[3px] shrink-0 text-error" aria-label="Error" /> : <TriangleAlert size={14} className="mt-[3px] shrink-0 text-warn" aria-label="Warning" />}
+            {severity === 'error' ? <CircleX size={14} className="mt-[3px] shrink-0 text-error" aria-label={t.console.severity.error} /> : <TriangleAlert size={14} className="mt-[3px] shrink-0 text-warn" aria-label={t.console.severity.warning} />}
             <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">
               {message} {code && <span className="text-muted">{/^\d+$/.test(code) ? `TS${code}` : code}</span>}
             </span>

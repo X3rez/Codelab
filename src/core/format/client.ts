@@ -1,6 +1,10 @@
 import type { FormatRequest, FormatResponse } from './worker';
 
+/** Prettier's parsers take tens of megabytes, so the worker closes when it is not being used. */
+const IDLE_MS = 2 * 60_000;
+
 let worker: Worker | null = null;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
 let nextId = 0;
 const pending = new Map<number, { resolve: (code: string) => void; reject: (error: Error) => void }>();
 
@@ -24,10 +28,17 @@ function start(): Worker {
 
 /** Formats code with Prettier in a worker. Rejects with a short message when the code has syntax errors. */
 export function formatCode(code: string, parser: string, tabWidth: number): Promise<string> {
+  clearTimeout(idleTimer);
   const target = (worker ??= start());
   const id = nextId++;
-  return new Promise((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     pending.set(id, { resolve, reject });
     target.postMessage({ id, code, parser, tabWidth } satisfies FormatRequest);
+  }).finally(() => {
+    if (pending.size) return;
+    idleTimer = setTimeout(() => {
+      worker?.terminate();
+      worker = null;
+    }, IDLE_MS);
   });
 }

@@ -3,7 +3,8 @@ import { loadTemplate, TEMPLATES, type Template } from '@/core/templates/catalog
 import { openDialog, useDialogs } from '@/state/dialogs';
 import { errorMessage, notify } from '@/state/notices';
 import { createAndOpen } from '@/state/workspace';
-import { Modal, SearchField } from '@/ui/controls';
+import { SearchField } from '@/ui/controls';
+import { Modal } from '@/ui/Modal';
 import { t } from '@/ui/strings';
 import { MODES } from './modes';
 

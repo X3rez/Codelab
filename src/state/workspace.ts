@@ -162,8 +162,8 @@ function updateProject(changes: Partial<Project>, options: { contents?: FileCont
 
 function editable(): Project {
   const { project, readOnly } = get();
-  if (!project) throw new VfsError('No project is open.');
-  if (readOnly) throw new VfsError('This project is open in another tab, so it is read-only here.');
+  if (!project) throw new VfsError(t.projects.none);
+  if (readOnly) throw new VfsError(t.projects.readOnly);
   return project;
 }
 

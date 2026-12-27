@@ -1,30 +1,28 @@
 import clsx from 'clsx';
 import { FileCode2, Files, MonitorPlay, SquareTerminal } from 'lucide-react';
-import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { Tooltip } from 'radix-ui';
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Group, Panel, Separator, useGroupRef, usePanelRef, type Layout } from 'react-resizable-panels';
 import { STARTERS } from '@/core/projects/create';
 import { ConsolePane } from '@/features/console/ConsolePane';
-import { EditorPane } from '@/features/editor/EditorPane';
-import { CommandPalette } from '@/features/palette/CommandPalette';
-import { ProjectsDialog } from '@/features/projects/ProjectsDialog';
-import { TemplatesDialog } from '@/features/projects/TemplatesDialog';
+import { EditorPane, useEditorStatus } from '@/features/editor/EditorPane';
 import { PreviewPane } from '@/features/preview/PreviewPane';
-import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { startBackgroundWork } from '@/state/background';
+import { useDialogs } from '@/state/dialogs';
 import { useLayout, type MobileView, type PanelId } from '@/state/layout';
+import { useNotices } from '@/state/notices';
 import { useRun } from '@/state/run';
-import { useSettings } from '@/state/settings';
 import { openLastProject, useWorkspace } from '@/state/workspace';
 import { Button } from '@/ui/controls';
+import { ErrorBoundary } from '@/ui/ErrorBoundary';
 import { t } from '@/ui/strings';
-import { Notices } from './Notices';
 import { Sidebar } from './Sidebar';
 import { StatusBar } from './StatusBar';
 import { TopBar } from './TopBar';
 import { useMobile } from './useMobile';
 import { useShortcuts } from './useShortcuts';
+
+const Overlays = lazy(() => import('./Overlays'));
 
 export function App() {
   const [failed, setFailed] = useState(false);
@@ -41,7 +39,7 @@ export function App() {
   }, []);
 
   return (
-    <Providers>
+    <Tooltip.Provider delayDuration={500} skipDelayDuration={200}>
       <div className="flex h-dvh flex-col">
         {!focus && <TopBar />}
         {readOnly && (
@@ -61,25 +59,33 @@ export function App() {
         <MobileNav web={mode === 'web'} />
         {!focus && <StatusBar />}
       </div>
-      <CommandPalette />
-      <SettingsDialog />
-      <ProjectsDialog />
-      <TemplatesDialog />
-      <Notices />
-    </Providers>
+      <LazyOverlays />
+    </Tooltip.Provider>
   );
 }
 
-function Providers({ children }: { children: ReactNode }) {
-  const animations = useSettings((s) => s.animations);
+/** Loads once the editor is ready, or earlier if something needs to be shown. */
+function LazyOverlays() {
+  const ready = useEditorStatus((state) => state.ready);
+  const needed = useDialogs((state) => state.open !== null);
+  const noticed = useNotices((state) => state.notices.length > 0);
+  const [wanted, setWanted] = useState(false);
+  useEffect(() => {
+    if (ready || needed || noticed) setWanted(true);
+  }, [ready, needed, noticed]);
+  if (!wanted) return null;
   return (
-    <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user" transition={{ duration: animations ? 0.14 : 0 }}>
-        <Tooltip.Provider delayDuration={500} skipDelayDuration={200}>
-          {children}
-        </Tooltip.Provider>
-      </MotionConfig>
-    </LazyMotion>
+    <ErrorBoundary
+      fallback={
+        <p role="alert" className="fixed right-3 bottom-9 z-50 w-80 rounded-md border border-error bg-raised px-3 py-2 max-md:bottom-17">
+          {t.overlaysFailed}
+        </p>
+      }
+    >
+      <Suspense fallback={null}>
+        <Overlays />
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
@@ -140,7 +146,7 @@ function Workbench({ web }: { web: boolean }) {
             <Sidebar />
           </Panel>
         )}
-        {showSidebar && <Separator aria-label="Resize sidebar" className="w-px bg-line outline-none focus-visible:bg-accent" />}
+        {showSidebar && <Separator aria-label={t.layout.resizeSidebar} className="w-px bg-line outline-none focus-visible:bg-accent" />}
         <Panel id="work" minSize="30%">
           <div className="relative h-full">
             <Group key={main} groupRef={mainGroup} orientation={direction} defaultLayout={sizes[main]} onLayoutChanged={onSaved(main)}>
@@ -150,7 +156,7 @@ function Workbench({ web }: { web: boolean }) {
                 </div>
               </Panel>
               <Separator
-                aria-label="Resize results"
+                aria-label={t.layout.resizeResults}
                 data-status={status}
                 data-testid="run-rail"
                 className={clsx('rail outline-none focus-visible:bg-accent', direction === 'horizontal' ? 'w-[2px]' : 'h-[2px]')}
@@ -164,7 +170,7 @@ function Workbench({ web }: { web: boolean }) {
                       </div>
                     </Panel>
                   )}
-                  {web && <Separator aria-label="Resize console" className={clsx('h-px bg-line outline-none focus-visible:bg-accent', !showPreview && 'hidden')} />}
+                  {web && <Separator aria-label={t.layout.resizeConsole} className={clsx('h-px bg-line outline-none focus-visible:bg-accent', !showPreview && 'hidden')} />}
                   <Panel id="console" minSize="10%">
                     <div className={placement('console')}>
                       <ConsolePane />
@@ -189,7 +195,7 @@ function MobileNav({ web }: { web: boolean }) {
     { id: 'console', icon: SquareTerminal },
   ];
   return (
-    <nav aria-label="Panels" className="flex h-14 shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label={t.layout.panels} className="flex h-14 shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       {items.map(({ id, icon: Icon }) => (
         <button
           key={id}

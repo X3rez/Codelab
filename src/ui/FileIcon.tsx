@@ -13,8 +13,7 @@ const MARKS: Record<string, [string, string]> = {
 export function FileIcon({ name }: { name: string }) {
   const [mark, color] = MARKS[extensionOf(name)] ?? ['·', 'var(--c-muted)'];
   return (
-    <span aria-hidden className="w-4 shrink-0 text-center font-mono text-[10px] leading-4 font-bold" style={{ color }}>
-      {mark}
-    </span>
+    // Drawn by CSS: it decorates the name next to it and is not text to read, select or copy.
+    <span aria-hidden data-mark={mark} className="w-4 shrink-0 text-center font-mono text-[10px] leading-4 font-bold before:content-[attr(data-mark)]" style={{ color }} />
   );
 }
