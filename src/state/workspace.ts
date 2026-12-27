@@ -1,11 +1,18 @@
 import { create } from 'zustand';
-import { openDatabase, ProjectRepository } from '@/core/storage/database';
-import { createProject } from '@/core/projects/create';
+import { openDatabase, ProjectRepository, SnippetRepository } from '@/core/storage/database';
+import { cloneProject, createProject } from '@/core/projects/create';
 import type { FileContents, Project, ProjectSeed } from '@/core/projects/types';
 import type { SourceFile } from '@/core/toolchain/types';
 import { createNode, duplicateNode, LIMITS, listFiles, moveNode, pathOf, removeNode, renameNode, VfsError, type VfsNode, type VfsNodes } from '@/core/vfs/vfs';
+import { t } from '@/ui/strings';
+import { notify } from './notices';
 
-export const repository = new ProjectRepository(openDatabase());
+const database = openDatabase('codelab', {
+  onBlocked: () => notify(t.databaseBlocked, 'error'),
+  onOutdated: () => notify(t.databaseOutdated, 'error'),
+});
+export const repository = new ProjectRepository(database);
+export const snippetRepository = new SnippetRepository(database);
 
 export type SaveState = 'saved' | 'unsaved' | 'saving' | 'failed';
 
@@ -83,6 +90,51 @@ export async function openProject(id: string): Promise<boolean> {
   if (!loaded) return false;
   await show(loaded.project, loaded.contents);
   return true;
+}
+
+/** Refuses to change a project that another tab is editing, because that tab would overwrite the change. */
+async function assertFree(id: string): Promise<void> {
+  const { project, readOnly } = get();
+  const free =
+    project?.id === id
+      ? !readOnly
+      : !navigator.locks || (await navigator.locks.request(`codelab:project:${id}`, { ifAvailable: true }, (granted) => Promise.resolve(granted !== null)));
+  if (!free) throw new VfsError(t.projects.busy);
+}
+
+/** Current state of a project, including text of the open one that is not saved yet. */
+export async function readProject(id: string): Promise<{ project: Project; contents: FileContents }> {
+  const { project, contents } = get();
+  if (project?.id === id) return { project, contents };
+  const loaded = await repository.load(id);
+  if (!loaded) throw new VfsError(t.projects.missing);
+  return loaded;
+}
+
+export async function renameProject(id: string, name: string): Promise<void> {
+  const clean = name.trim().slice(0, 80) || t.projects.untitled;
+  await assertFree(id);
+  if (get().project?.id === id) return updateProject({ name: clean });
+  const { project } = await readProject(id);
+  await write(() => repository.save({ ...project, name: clean, updatedAt: Date.now() }));
+}
+
+export async function duplicateProject(id: string): Promise<void> {
+  const source = await readProject(id);
+  const { project, contents } = cloneProject(source.project, source.contents, t.projects.copyOf(source.project.name));
+  await write(() => repository.save(project, contents));
+}
+
+/** Deletes a project. When it is the open one, another project takes its place first. */
+export async function deleteProject(id: string, fallback: ProjectSeed): Promise<void> {
+  await assertFree(id);
+  if (get().project?.id === id) {
+    // Unsaved text of a project about to disappear is not worth a write that could fail.
+    set({ dirty: new Set(), saveState: 'saved' });
+    const others = (await repository.list()).filter((project) => project.id !== id).sort((a, b) => b.openedAt - a.openedAt);
+    if (!others[0] || !(await openProject(others[0].id))) await createAndOpen(fallback);
+  }
+  await write(() => repository.delete(id));
 }
 
 /** Opens the most recent project, or creates one the first time CodeLab runs. */
@@ -209,4 +261,3 @@ export function removeItem(id: string): void {
 
 export const setEntry = (id: string | null): void => updateProject({ entryId: id });
 export const setAllowNetwork = (allowNetwork: boolean): void => updateProject({ allowNetwork });
-export const renameProject = (name: string): void => updateProject({ name: name.trim() || 'Untitled project' });

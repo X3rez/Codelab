@@ -140,15 +140,22 @@ export class EditorEngine {
     await this.editor?.getAction('editor.action.formatDocument')?.run();
   }
 
-  /** Inserts text at every cursor as one undoable edit. */
-  insert(text: string): void {
+  /** Inserts text at every cursor as one undoable edit. Returns false when the file cannot be edited. */
+  insert(text: string): boolean {
     const editor = this.editor;
     const selections = editor?.getSelections();
-    if (!editor || !selections) return;
+    if (!editor || !selections || editor.getOption(monaco.editor.EditorOption.readOnly)) return false;
     editor.pushUndoStop();
     editor.executeEdits('codelab', selections.map((range) => ({ range, text, forceMoveMarkers: true })));
     editor.pushUndoStop();
     editor.focus();
+    return true;
+  }
+
+  /** Selected text, or an empty string. */
+  selection(): string {
+    const selection = this.editor?.getSelection();
+    return (selection && this.editor?.getModel()?.getValueInRange(selection)) || '';
   }
 
   configure(settings: Settings, readOnly: boolean): void {

@@ -1,15 +1,22 @@
 import { isRunnable } from '../languages/registry';
 import type { ProjectMode } from '../toolchain/types';
-import { createFileAtPath, createId, findByPath, listFiles, pathOf, type VfsNodes } from '../vfs/vfs';
+import { createFileAtPath, createFolderAtPath, createId, findByPath, listFiles, pathOf, type VfsNodes } from '../vfs/vfs';
 import type { FileContents, Project, ProjectSeed } from './types';
 
 export function createProject(seed: ProjectSeed, now = Date.now()): { project: Project; contents: FileContents } {
   let nodes: VfsNodes = {};
   const contents: FileContents = {};
-  for (const file of seed.files) {
-    const created = createFileAtPath(nodes, file.path);
+  const texts = new Map(seed.files.map((file) => [file.path, file.content]));
+  // Following the saved order recreates folders, even empty ones, where they were.
+  const paths = new Set([...(seed.order ?? []).filter((path) => path.endsWith('/') || texts.has(path)), ...texts.keys()]);
+  for (const path of paths) {
+    if (path.endsWith('/')) {
+      nodes = createFolderAtPath(nodes, path).nodes;
+      continue;
+    }
+    const created = createFileAtPath(nodes, path);
     nodes = created.nodes;
-    contents[created.node.id] = file.content;
+    contents[created.node.id] = texts.get(path) ?? '';
   }
   const files = listFiles(nodes);
   const first = (seed.open ? findByPath(nodes, seed.open) : undefined) ?? files.find((f) => isRunnable(f.name)) ?? files[0];
@@ -24,12 +31,34 @@ export function createProject(seed: ProjectSeed, now = Date.now()): { project: P
       updatedAt: now,
       openedAt: now,
       allowNetwork: false,
-      entryId: null,
+      entryId: (seed.entry && findByPath(nodes, seed.entry)?.id) || null,
       openTabs,
       activeId: first?.id ?? null,
       nodes,
     },
     contents,
+  };
+}
+
+/** Copies a project with new ids, so nothing is shared with the original, not even undo history. */
+export function cloneProject(source: Project, contents: FileContents, name: string, now = Date.now()): { project: Project; contents: FileContents } {
+  const ids = new Map(Object.keys(source.nodes).map((id) => [id, createId()]));
+  const swap = (id: string | null) => (id && ids.get(id)) || null;
+  const nodes = Object.fromEntries(Object.values(source.nodes).map((node) => [swap(node.id), { ...node, id: swap(node.id), parentId: swap(node.parentId) }])) as VfsNodes;
+  return {
+    project: {
+      ...source,
+      id: createId(),
+      name,
+      createdAt: now,
+      updatedAt: now,
+      openedAt: now,
+      nodes,
+      entryId: swap(source.entryId),
+      activeId: swap(source.activeId),
+      openTabs: source.openTabs.flatMap((id) => ids.get(id) ?? []),
+    },
+    contents: Object.fromEntries(Object.keys(contents).flatMap((id) => (ids.has(id) ? [[ids.get(id), contents[id]]] : []))) as FileContents,
   };
 }
 

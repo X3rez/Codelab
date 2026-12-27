@@ -40,10 +40,19 @@ Network requests are blocked by a Content Security Policy unless the project all
 
 ## Storage
 
-Projects live in this browser's IndexedDB. They are not synced, and clearing the site's data deletes them.
+Projects and your own snippets live in this browser's IndexedDB. They are not synced, and clearing the site's data deletes them. Export a project as a ZIP to keep a copy.
+
+An exported ZIP holds the plain files plus `.codelab.json`, which records the name, mode, file order and entry file. ZIPs from other tools can be imported too. Files CodeLab cannot open are left out and counted, and an import always creates a new project. Permission to use the network is never exported.
 
 Limits: 1 MB per file, 10 MB and 200 files per project.
 
 ## Why TypeScript 5.9
 
 TypeScript 7 is a native program without a stable compiler API for browsers. Version 5.9.3 is the one Monaco includes, so the editor and Run always report the same errors.
+
+## Adding templates and snippets
+
+- **Template:** add a folder with real files to `templates/` and an entry to `src/core/templates/names.ts`.
+- **Snippet:** add an entry to `src/core/snippets/builtin.ts`.
+
+The unit tests build every template and compile every built-in script snippet. The browser tests also run every template.

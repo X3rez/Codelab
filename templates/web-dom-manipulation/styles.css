@@ -1,0 +1,54 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #1f2430;
+  background: #f3f4f8;
+}
+
+main {
+  max-width: 26rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+form,
+li {
+  display: flex;
+  gap: 0.5rem;
+}
+
+form input {
+  flex: 1;
+  min-width: 0;
+}
+
+input,
+button {
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  border: 1px solid #b9bfce;
+  border-radius: 6px;
+}
+
+form button {
+  color: white;
+  background: #38478f;
+  border-color: #38478f;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #d9dde7;
+}
+
+li.done span {
+  color: #6a7183;
+  text-decoration: line-through;
+}

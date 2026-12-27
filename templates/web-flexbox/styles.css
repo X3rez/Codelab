@@ -1,0 +1,50 @@
+body {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  font-family: system-ui, sans-serif;
+  color: #2b2230;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.controls label {
+  display: grid;
+  gap: 0.25rem;
+  font:
+    0.85rem ui-monospace,
+    monospace;
+}
+
+select {
+  padding: 0.35rem;
+  font: inherit;
+}
+
+.stage {
+  display: flex;
+  gap: 12px;
+  height: 300px;
+  padding: 12px;
+  border: 2px dashed #b9a6c4;
+  border-radius: 8px;
+}
+
+.stage > * {
+  padding: 1rem;
+  color: #42224f;
+  background: #ead9f2;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.stage > .grow {
+  flex-grow: 1;
+  color: white;
+  background: #7a3e93;
+}

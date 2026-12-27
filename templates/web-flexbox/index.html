@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flexbox playground</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <form class="controls">
+      <label>
+        flex-direction
+        <select name="flex-direction">
+          <option>row</option>
+          <option>row-reverse</option>
+          <option>column</option>
+          <option>column-reverse</option>
+        </select>
+      </label>
+      <label>
+        justify-content
+        <select name="justify-content">
+          <option>flex-start</option>
+          <option>center</option>
+          <option>flex-end</option>
+          <option>space-between</option>
+          <option>space-around</option>
+          <option>space-evenly</option>
+        </select>
+      </label>
+      <label>
+        align-items
+        <select name="align-items">
+          <option>stretch</option>
+          <option>flex-start</option>
+          <option>center</option>
+          <option>flex-end</option>
+        </select>
+      </label>
+      <label>
+        flex-wrap
+        <select name="flex-wrap">
+          <option>nowrap</option>
+          <option>wrap</option>
+        </select>
+      </label>
+    </form>
+    <div class="stage">
+      <div>One</div>
+      <div>Two</div>
+      <div>Three, longer</div>
+      <div>Four</div>
+    </div>
+    <p>Click a box to make it grow. Click it again to undo.</p>
+    <script src="script.js"></script>
+  </body>
+</html>

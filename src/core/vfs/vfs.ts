@@ -68,8 +68,9 @@ export function nameProblem(
   ignoreId?: string,
 ): string | null {
   if (!name.trim() || name !== name.trim()) return 'Enter a name without spaces at the start or end.';
+  if (name.startsWith('.')) return 'Names cannot start with a dot.';
   if (name.length > LIMITS.nameLength) return `Names can have up to ${LIMITS.nameLength} characters.`;
-  if (INVALID_CHARS.test(name) || name === '.' || name === '..') return 'That name contains characters that are not allowed.';
+  if (INVALID_CHARS.test(name)) return 'That name contains characters that are not allowed.';
   if (kind === 'file' && !supportedExtensions().includes(extensionOf(name))) {
     return `Use one of these extensions: ${supportedExtensions().map((e) => `.${e}`).join(', ')}.`;
   }
@@ -112,15 +113,13 @@ export function createNode(
   return { nodes: { ...nodes, [node.id]: node }, node };
 }
 
-/** Creates a file and any folder its path needs. */
-export function createFileAtPath(nodes: VfsNodes, path: string): { nodes: VfsNodes; node: VfsNode } {
+/** Creates a folder and its parents, or finds the ones that exist. */
+export function createFolderAtPath(nodes: VfsNodes, path: string): { nodes: VfsNodes; id: string | null } {
   const parts = path.split('/').filter(Boolean);
-  const name = parts.pop();
-  if (!name) throw new VfsError('The file path is empty.');
   let parentId: string | null = null;
   let current = nodes;
   for (const part of parts) {
-    const existing: VfsNode | undefined = childrenOf(current, parentId).find((n) => n.name === part);
+    const existing: VfsNode | undefined = childrenOf(current, parentId).find((n) => n.name === part && n.kind === 'folder');
     if (existing) {
       parentId = existing.id;
     } else {
@@ -129,7 +128,16 @@ export function createFileAtPath(nodes: VfsNodes, path: string): { nodes: VfsNod
       parentId = created.node.id;
     }
   }
-  return createNode(current, { parentId, name, kind: 'file' });
+  return { nodes: current, id: parentId };
+}
+
+/** Creates a file and any folder its path needs. */
+export function createFileAtPath(nodes: VfsNodes, path: string): { nodes: VfsNodes; node: VfsNode } {
+  const parts = path.split('/').filter(Boolean);
+  const name = parts.pop();
+  if (!name) throw new VfsError('The file path is empty.');
+  const folder = createFolderAtPath(nodes, parts.join('/'));
+  return createNode(folder.nodes, { parentId: folder.id, name, kind: 'file' });
 }
 
 export function renameNode(nodes: VfsNodes, id: string, name: string): VfsNodes {

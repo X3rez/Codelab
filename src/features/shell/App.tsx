@@ -6,7 +6,8 @@ import { Group, Panel, Separator, type Layout } from 'react-resizable-panels';
 import { STARTERS } from '@/core/projects/create';
 import { ConsolePane } from '@/features/console/ConsolePane';
 import { EditorPane } from '@/features/editor/EditorPane';
-import { Explorer } from '@/features/explorer/Explorer';
+import { ProjectsDialog } from '@/features/projects/ProjectsDialog';
+import { TemplatesDialog } from '@/features/projects/TemplatesDialog';
 import { PreviewPane } from '@/features/preview/PreviewPane';
 import { startBackgroundWork } from '@/state/background';
 import { useLayout, type MobileView, type PanelId } from '@/state/layout';
@@ -15,6 +16,7 @@ import { useRun } from '@/state/run';
 import { openLastProject, useWorkspace } from '@/state/workspace';
 import { Button } from '@/ui/controls';
 import { t } from '@/ui/strings';
+import { Sidebar } from './Sidebar';
 import { StatusBar } from './StatusBar';
 import { TopBar } from './TopBar';
 import { useMobile } from './useMobile';
@@ -36,7 +38,11 @@ export function App() {
     <Tooltip.Provider delayDuration={500} skipDelayDuration={200}>
       <div className="flex h-dvh flex-col">
         <TopBar />
-        {readOnly && <p role="status" className="shrink-0 border-b border-line bg-raised px-3 py-1.5 text-warn">{t.projects.readOnly}</p>}
+        {readOnly && (
+          <p role="status" className="shrink-0 border-b border-line bg-raised px-3 py-1.5 text-warn">
+            {t.projects.readOnly}
+          </p>
+        )}
         <main className="relative flex min-h-0 flex-1">
           {failed && (
             <div className="grid flex-1 place-content-center justify-items-center gap-3 p-6 text-center">
@@ -49,6 +55,8 @@ export function App() {
         <MobileNav web={mode === 'web'} />
         <StatusBar />
       </div>
+      <ProjectsDialog />
+      <TemplatesDialog />
       <Notices />
     </Tooltip.Provider>
   );
@@ -64,6 +72,7 @@ function Workbench({ web }: { web: boolean }) {
   const status = useRun((s) => s.status);
   const direction = output === 'right' ? 'horizontal' : 'vertical';
   const showPreview = web && preview;
+  const showSidebar = !mobile && sidebar && !maximized;
   const onSaved = (group: string) => (layout: Layout) => saveSizes(group, layout);
   const main = `main:${web ? 'web' : 'script'}`;
   /** A maximized panel covers the whole work area; the others stay in place, but hidden. */
@@ -79,38 +88,57 @@ function Workbench({ web }: { web: boolean }) {
 
   return (
     <>
-      {(mobile ? mobileView === 'files' : sidebar && !maximized) && (
-        <aside className="w-56 shrink-0 border-r border-line max-md:w-full max-md:border-0">
-          <Explorer />
-        </aside>
+      {mobile && mobileView === 'files' && (
+        <div className="w-full">
+          <Sidebar />
+        </div>
       )}
-      <div className={clsx('relative min-w-0 flex-1', mobile && mobileView === 'files' && 'hidden')}>
-        <Group key={main} orientation={direction} defaultLayout={sizes[main]} onLayoutChanged={onSaved(main)}>
-          <Panel id="editor" defaultSize={web ? '46%' : '58%'} minSize="15%">
-            <div className={placement('editor')}>
-              <EditorPane />
-            </div>
+      <Group
+        className={clsx('min-w-0 flex-1', mobile && mobileView === 'files' && 'hidden!')}
+        defaultLayout={showSidebar ? sizes.shell : undefined}
+        onLayoutChanged={(layout) => layout.sidebar && saveSizes('shell', layout)}
+      >
+        {showSidebar && (
+          <Panel id="sidebar" defaultSize={240} minSize={180} maxSize={460} groupResizeBehavior="preserve-pixel-size">
+            <Sidebar />
           </Panel>
-          <Separator aria-label="Resize results" data-status={status} data-testid="run-rail" className={clsx('rail outline-none focus-visible:bg-accent', direction === 'horizontal' ? 'w-[2px]' : 'h-[2px]')} />
-          <Panel id="results" minSize="15%">
-            <Group orientation="vertical" defaultLayout={showPreview ? sizes.results : undefined} onLayoutChanged={showPreview ? onSaved('results') : undefined}>
-              {web && (
-                <Panel id="preview" defaultSize="68%" minSize="15%" className={clsx(!showPreview && !mobile && 'hidden!')}>
-                  <div className={placement('preview')}>
-                    <PreviewPane />
-                  </div>
-                </Panel>
-              )}
-              {web && <Separator aria-label="Resize console" className={clsx('h-px bg-line outline-none focus-visible:bg-accent', !showPreview && 'hidden')} />}
-              <Panel id="console" minSize="10%">
-                <div className={placement('console')}>
-                  <ConsolePane />
+        )}
+        {showSidebar && <Separator aria-label="Resize sidebar" className="w-px bg-line outline-none focus-visible:bg-accent" />}
+        <Panel id="work" minSize="30%">
+          <div className="relative h-full">
+            <Group key={main} orientation={direction} defaultLayout={sizes[main]} onLayoutChanged={onSaved(main)}>
+              <Panel id="editor" defaultSize={web ? '46%' : '58%'} minSize="15%">
+                <div className={placement('editor')}>
+                  <EditorPane />
                 </div>
               </Panel>
+              <Separator
+                aria-label="Resize results"
+                data-status={status}
+                data-testid="run-rail"
+                className={clsx('rail outline-none focus-visible:bg-accent', direction === 'horizontal' ? 'w-[2px]' : 'h-[2px]')}
+              />
+              <Panel id="results" minSize="15%">
+                <Group orientation="vertical" defaultLayout={showPreview ? sizes.results : undefined} onLayoutChanged={showPreview ? onSaved('results') : undefined}>
+                  {web && (
+                    <Panel id="preview" defaultSize="68%" minSize="15%" className={clsx(!showPreview && !mobile && 'hidden!')}>
+                      <div className={placement('preview')}>
+                        <PreviewPane />
+                      </div>
+                    </Panel>
+                  )}
+                  {web && <Separator aria-label="Resize console" className={clsx('h-px bg-line outline-none focus-visible:bg-accent', !showPreview && 'hidden')} />}
+                  <Panel id="console" minSize="10%">
+                    <div className={placement('console')}>
+                      <ConsolePane />
+                    </div>
+                  </Panel>
+                </Group>
+              </Panel>
             </Group>
-          </Panel>
-        </Group>
-      </div>
+          </div>
+        </Panel>
+      </Group>
     </>
   );
 }
@@ -126,7 +154,13 @@ function MobileNav({ web }: { web: boolean }) {
   return (
     <nav aria-label="Panels" className="flex h-14 shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       {items.map(({ id, icon: Icon }) => (
-        <button key={id} type="button" aria-pressed={mobileView === id} onClick={() => set({ mobileView: id })} className={clsx('flex flex-1 flex-col items-center justify-center gap-0.5 text-2xs', mobileView === id ? 'text-accent' : 'text-muted')}>
+        <button
+          key={id}
+          type="button"
+          aria-pressed={mobileView === id}
+          onClick={() => set({ mobileView: id })}
+          className={clsx('flex flex-1 flex-col items-center justify-center gap-0.5 text-2xs', mobileView === id ? 'text-accent' : 'text-muted')}
+        >
           <Icon size={18} strokeWidth={1.75} aria-hidden />
           {t.mobile[id]}
         </button>
@@ -140,7 +174,11 @@ function Notices() {
   return (
     <div aria-live="polite" className="fixed right-3 bottom-9 z-50 flex w-80 max-w-[calc(100vw-1.5rem)] flex-col gap-2 max-md:bottom-17">
       {notices.map(({ id, kind, message }) => (
-        <div key={id} role={kind === 'error' ? 'alert' : 'status'} className={clsx('flex items-start gap-2 rounded-md border bg-raised py-2 pr-1.5 pl-3', kind === 'error' ? 'border-error' : 'border-line')}>
+        <div
+          key={id}
+          role={kind === 'error' ? 'alert' : 'status'}
+          className={clsx('flex items-start gap-2 rounded-md border bg-raised py-2 pr-1.5 pl-3', kind === 'error' ? 'border-error' : 'border-line')}
+        >
           <p className="min-w-0 flex-1 break-words">{message}</p>
           <button type="button" aria-label={t.close} className="rounded p-1 text-muted hover:text-text" onClick={() => dismiss(id)}>
             <X size={13} aria-hidden />

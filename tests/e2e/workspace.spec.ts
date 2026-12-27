@@ -129,7 +129,7 @@ test('applies themes to the interface and the editor, and remembers them', async
 
 test('hides the explorer and maximizes panels', async ({ page }) => {
   await open(page);
-  await page.getByRole('button', { name: 'Toggle file explorer' }).click();
+  await page.getByRole('button', { name: 'Toggle sidebar' }).click();
   await expect(page.getByRole('tree')).toHaveCount(0);
   await page.getByRole('button', { name: 'Maximize console' }).click();
   await expect(editor(page)).toBeHidden();

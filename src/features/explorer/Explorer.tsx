@@ -66,17 +66,14 @@ export function Explorer() {
 
   return (
     <nav aria-label={t.explorer.title} className="flex h-full min-w-0 flex-col bg-surface">
-      <header className="flex h-9 shrink-0 items-center justify-between border-b border-line pr-1 pl-3">
-        <h2 className="text-sm font-semibold">{t.explorer.title}</h2>
-        <div className="flex">
-          <IconButton icon={FilePlus} label={t.newFile} disabled={readOnly} onClick={() => create('file')} />
-          <IconButton icon={FolderPlus} label={t.newFolder} disabled={readOnly} onClick={() => create('folder')} />
-        </div>
-      </header>
+      <div className="flex shrink-0 px-1 pt-1">
+        <IconButton icon={FilePlus} label={t.newFile} disabled={readOnly} onClick={() => create('file')} />
+        <IconButton icon={FolderPlus} label={t.newFolder} disabled={readOnly} onClick={() => create('folder')} />
+      </div>
       <div
         role="tree"
         aria-label={t.explorer.title}
-        className="min-h-0 flex-1 overflow-y-auto py-1.5"
+        className="min-h-0 flex-1 overflow-y-auto pb-1.5"
         onDragOver={(event) => event.dataTransfer.types.includes(DRAG_TYPE) && event.preventDefault()}
         onDrop={(event) => {
           const id = event.dataTransfer.getData(DRAG_TYPE);

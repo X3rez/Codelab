@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import type { LucideIcon } from 'lucide-react';
+import { Search, X, type LucideIcon } from 'lucide-react';
 import { Dialog, DropdownMenu, ContextMenu, Tooltip } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { t } from './strings';
@@ -148,5 +148,55 @@ export function ConfirmDialog(props: { open: boolean; title: string; description
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/** Centered window for tasks that need more room than a menu. */
+export function Modal(props: { open: boolean; onClose(): void; title: string; description?: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <Dialog.Root open={props.open} onOpenChange={(open) => !open && props.onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
+        <Dialog.Content
+          {...(!props.description && { 'aria-describedby': undefined })}
+          // Fields that use Escape themselves, such as a rename, mark it so the window stays open.
+          onEscapeKeyDown={(event) => event.target instanceof HTMLElement && event.target.dataset.ownEscape !== undefined && event.preventDefault()}
+          className={clsx(
+            'fixed top-[8vh] left-1/2 z-50 flex max-h-[84vh] w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col rounded-lg border border-line bg-raised outline-none',
+            props.wide ? 'max-w-3xl' : 'max-w-lg',
+          )}
+        >
+          <header className="flex shrink-0 items-start gap-4 pt-4 pr-3 pb-3 pl-5">
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="text-base font-semibold">{props.title}</Dialog.Title>
+              {props.description && <Dialog.Description className="text-muted">{props.description}</Dialog.Description>}
+            </div>
+            <Dialog.Close aria-label={t.close} className="grid size-7 shrink-0 place-items-center rounded text-muted hover:bg-surface hover:text-text pointer-coarse:size-9">
+              <X size={15} aria-hidden />
+            </Dialog.Close>
+          </header>
+          {props.children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+export const FIELD = 'h-8 min-w-0 rounded border border-line bg-bg px-2 text-text placeholder:text-muted pointer-coarse:h-10';
+
+export function SearchField({ label, value, onChange, className, autoFocus }: { label: string; value: string; onChange(value: string): void; className?: string; autoFocus?: boolean }) {
+  return (
+    <label className={clsx('flex items-center gap-2 focus-within:border-accent', FIELD, className)}>
+      <Search size={14} aria-hidden className="shrink-0 text-muted" />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        autoFocus={autoFocus}
+        onChange={(event) => onChange(event.target.value)}
+        className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
+      />
+    </label>
   );
 }

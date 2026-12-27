@@ -25,4 +25,8 @@ export interface ProjectSeed {
   files: { path: string; content: string }[];
   /** Path of the file to open first. Defaults to the first script, or the first file. */
   open?: string;
+  /** Folders (ending in "/") and files in display order. Restores empty folders too. */
+  order?: string[];
+  /** Path of the file Run always starts from. */
+  entry?: string;
 }

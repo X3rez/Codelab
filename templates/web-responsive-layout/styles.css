@@ -1,0 +1,115 @@
+:root {
+  --ink: #21302b;
+  --paper: #f4f6f1;
+  --moss: #3d6b52;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font:
+    1rem/1.6 system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* Small screens first: one column and a menu that opens on demand. */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #cdd6cc;
+}
+
+.brand {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+.menu-button {
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+
+nav {
+  display: none;
+  flex-basis: 100%;
+  padding-top: 0.75rem;
+}
+
+nav.open {
+  display: grid;
+  gap: 0.5rem;
+}
+
+nav a {
+  color: var(--moss);
+}
+
+main {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+}
+
+h1 {
+  /* Grows with the screen, between a minimum and a maximum. */
+  font-size: clamp(1.8rem, 1.2rem + 3vw, 3.2rem);
+  line-height: 1.1;
+  max-width: 18ch;
+}
+
+.stories {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+}
+
+article {
+  border-top: 3px solid var(--moss);
+}
+
+.length {
+  font-weight: 600;
+  color: var(--moss);
+}
+
+footer {
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+
+@media (min-width: 40rem) {
+  .menu-button {
+    display: none;
+  }
+
+  nav,
+  nav.open {
+    display: flex;
+    flex-basis: auto;
+    gap: 1.5rem;
+    padding: 0;
+  }
+
+  .stories {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 60rem) {
+  .stories {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Interactive components</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="script.js"></script>
+  </head>
+  <body>
+    <main>
+      <section>
+        <h2>Tabs</h2>
+        <div class="tabs">
+          <div role="tablist" aria-label="Plans">
+            <button
+              role="tab"
+              id="tab-day"
+              aria-controls="panel-day"
+              aria-selected="true"
+            >
+              Day
+            </button>
+            <button
+              role="tab"
+              id="tab-week"
+              aria-controls="panel-week"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Week
+            </button>
+            <button
+              role="tab"
+              id="tab-month"
+              aria-controls="panel-month"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Month
+            </button>
+          </div>
+          <p role="tabpanel" id="panel-day" aria-labelledby="tab-day">
+            One day, one plan.
+          </p>
+          <p role="tabpanel" id="panel-week" aria-labelledby="tab-week" hidden>
+            Seven days at a glance.
+          </p>
+          <p
+            role="tabpanel"
+            id="panel-month"
+            aria-labelledby="tab-month"
+            hidden
+          >
+            The long view.
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Accordion</h2>
+        <details name="faq" open>
+          <summary>Does this need JavaScript?</summary>
+          <p>No. The browser opens and closes it.</p>
+        </details>
+        <details name="faq">
+          <summary>Why does the other one close?</summary>
+          <p>Both share the same name, so only one stays open.</p>
+        </details>
+      </section>
+
+      <section>
+        <h2>Dialog</h2>
+        <button id="open-dialog" type="button">Choose a color</button>
+        <p id="choice" role="status">No color chosen</p>
+        <dialog aria-labelledby="dialog-title">
+          <form method="dialog">
+            <h3 id="dialog-title">Choose a color</h3>
+            <button value="Teal">Teal</button>
+            <button value="Coral">Coral</button>
+            <button value="">Cancel</button>
+          </form>
+        </dialog>
+      </section>
+    </main>
+  </body>
+</html>

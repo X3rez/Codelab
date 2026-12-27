@@ -14,6 +14,7 @@ export const VIEWPORTS: Record<Exclude<ViewportPreset, 'fit' | 'custom'>, { widt
 
 interface LayoutStore {
   sidebar: boolean;
+  sidebarView: 'files' | 'snippets';
   preview: boolean;
   /** Where results appear in relation to the editor. */
   output: 'right' | 'bottom';
@@ -33,6 +34,7 @@ export const useLayout = create<LayoutStore>()(
   persist(
     (set) => ({
       sidebar: true,
+      sidebarView: 'files',
       preview: true,
       output: 'right',
       maximized: null,
@@ -49,7 +51,7 @@ export const useLayout = create<LayoutStore>()(
       name: 'codelab:layout',
       version: 1,
       storage: createJSONStorage(() => preferences),
-      partialize: ({ sidebar, preview, output, viewport, customViewport, sizes }) => ({ sidebar, preview, output, viewport, customViewport, sizes }),
+      partialize: ({ sidebar, sidebarView, preview, output, viewport, customViewport, sizes }) => ({ sidebar, sidebarView, preview, output, viewport, customViewport, sizes }),
     },
   ),
 );

@@ -1,22 +1,18 @@
-import { ChevronDown, Columns2, FileCode2, FileType2, PanelLeft, PanelsTopLeft, Palette, Play, RotateCcw, Rows2, Square } from 'lucide-react';
+import { ChevronDown, Columns2, Download, FolderOpen, LayoutTemplate, PanelLeft, PanelsTopLeft, Palette, Pencil, Play, RotateCcw, Rows2, Square, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { entryOf, STARTERS } from '@/core/projects/create';
 import type { Project } from '@/core/projects/types';
 import { THEMES } from '@/core/themes/themes';
-import type { ProjectMode } from '@/core/toolchain/types';
+import { MODES } from '@/features/projects/modes';
+import { openDialog } from '@/state/dialogs';
 import { useLayout } from '@/state/layout';
 import { errorMessage, notify } from '@/state/notices';
 import { isActive, run, stop, useRun } from '@/state/run';
 import { useSettings } from '@/state/settings';
+import { downloadProject, pickAndImport } from '@/state/transfer';
 import { createAndOpen, openProject, renameProject, repository, useWorkspace } from '@/state/workspace';
 import { Button, IconButton, MenuButton, Tip } from '@/ui/controls';
 import { t } from '@/ui/strings';
-
-const MODES: { id: ProjectMode; icon: typeof FileCode2 }[] = [
-  { id: 'javascript', icon: FileCode2 },
-  { id: 'typescript', icon: FileType2 },
-  { id: 'web', icon: PanelsTopLeft },
-];
 
 const orFail = (promise: Promise<unknown>) => void promise.catch((error: unknown) => notify(errorMessage(error), 'error'));
 
@@ -66,7 +62,7 @@ function ProjectMenu() {
 
   useEffect(() => {
     let cancelled = false;
-    void repository.list().then((projects) => !cancelled && setRecent(projects.sort((a, b) => b.openedAt - a.openedAt).slice(0, 8)), () => {});
+    void repository.list().then((projects) => !cancelled && setRecent(projects.sort((a, b) => b.openedAt - a.openedAt).slice(0, 5)), () => {});
     return () => {
       cancelled = true;
     };
@@ -82,7 +78,7 @@ function ProjectMenu() {
         maxLength={80}
         onFocus={(event) => event.target.select()}
         onBlur={(event) => {
-          if (event.target.value !== project.name) renameProject(event.target.value);
+          if (event.target.value !== project.name) orFail(renameProject(project.id, event.target.value));
           setRenaming(false);
         }}
         onKeyDown={(event) => {
@@ -99,6 +95,7 @@ function ProjectMenu() {
       items={[
         t.projects.new,
         ...MODES.map(({ id, icon }) => ({ label: t.projects.modes[id], icon, onSelect: () => orFail(createAndOpen(STARTERS[id])) })),
+        { label: t.projects.fromTemplate, icon: LayoutTemplate, onSelect: () => openDialog('templates') },
         null,
         t.projects.recent,
         ...recent.map((item) => ({
@@ -107,8 +104,11 @@ function ProjectMenu() {
           checked: item.id === project.id,
           onSelect: () => orFail(openProject(item.id).then((found) => found || notify(t.projects.missing, 'error'))),
         })),
+        { label: t.projects.all, icon: FolderOpen, onSelect: () => openDialog('projects') },
         null,
-        { label: t.projects.rename, onSelect: () => setTimeout(() => setRenaming(true)) },
+        { label: t.projects.rename, icon: Pencil, onSelect: () => setTimeout(() => setRenaming(true)) },
+        { label: t.projects.export, icon: Download, onSelect: () => orFail(downloadProject(project.id)) },
+        { label: t.projects.import, icon: Upload, onSelect: () => orFail(pickAndImport()) },
       ]}
     >
       <button type="button" aria-label={`${t.projects.menu}: ${project.name}`} className="flex h-7 min-w-0 items-center gap-1.5 rounded px-2 hover:bg-raised">

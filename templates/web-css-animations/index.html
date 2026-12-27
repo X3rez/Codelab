@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CSS animations</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <figure>
+        <div class="ball"></div>
+        <figcaption>Keyframes</figcaption>
+      </figure>
+      <figure>
+        <div class="dots" role="img" aria-label="Loading">
+          <span></span><span></span><span></span>
+        </div>
+        <figcaption>Delays</figcaption>
+      </figure>
+      <figure>
+        <button class="card" type="button">Hover or focus</button>
+        <figcaption>Transition</figcaption>
+      </figure>
+      <figure>
+        <svg
+          viewBox="0 0 100 100"
+          width="96"
+          role="img"
+          aria-label="Check mark"
+        >
+          <circle cx="50" cy="50" r="44" pathLength="1" />
+          <path d="M30 52 45 66 71 36" pathLength="1" />
+        </svg>
+        <figcaption>SVG drawing</figcaption>
+      </figure>
+    </main>
+    <button id="toggle" type="button">Pause</button>
+    <script src="script.js"></script>
+  </body>
+</html>
