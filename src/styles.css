@@ -1,1 +1,142 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-raised: var(--c-raised);
+  --color-line: var(--c-line);
+  --color-text: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-accent: var(--c-accent);
+  --color-on-accent: var(--c-on-accent);
+  --color-error: var(--c-error);
+  --color-warn: var(--c-warn);
+  --color-ok: var(--c-ok);
+  --color-info: var(--c-info);
+  --color-selection: var(--c-selection);
+  --color-white: #fff;
+  --color-black: #000;
+  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-mono: var(--code-font, 'JetBrains Mono Variable', ui-monospace, monospace);
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 18px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--c-bg);
+    color: var(--c-text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: -2px;
+  }
+
+  ::selection {
+    background: var(--c-selection);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-line) transparent;
+  }
+}
+
+/* The run rail: the divider between code and results doubles as the state of the last run. */
+.rail {
+  position: relative;
+  flex: none;
+  background: var(--c-line);
+  transition: background-color 140ms;
+}
+.rail::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.rail[data-status='success'],
+.rail[data-status='live'] {
+  background: var(--c-ok);
+}
+.rail[data-status='error'] {
+  background: var(--c-error);
+}
+.rail[data-status='building']::before,
+.rail[data-status='running']::before {
+  background: linear-gradient(var(--rail-angle, 180deg), transparent, var(--c-accent), transparent);
+  background-size: 100% 100%;
+  animation: rail 1s linear infinite;
+}
+.rail[aria-orientation='horizontal'] {
+  --rail-angle: 90deg;
+  --rail-x: 100%;
+  --rail-y: 0;
+}
+@keyframes rail {
+  from {
+    clip-path: inset(0);
+    transform: translate(calc(-1 * var(--rail-x, 0%)), calc(-1 * var(--rail-y, 100%)));
+  }
+  to {
+    clip-path: inset(0);
+    transform: translate(var(--rail-x, 0%), var(--rail-y, 100%));
+  }
+}
+.rail {
+  overflow: hidden;
+}
+
+/* Iframes swallow pointer events, which would interrupt a resize. */
+body:has([data-separator='active']) iframe {
+  pointer-events: none;
+}
+
+.preview-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+[data-animations='off'] *,
+[data-animations='off'] *::before,
+[data-animations='off'] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}

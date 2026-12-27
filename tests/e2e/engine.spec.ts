@@ -83,11 +83,11 @@ await attempt('indexedDB', () => new Promise((ok, no) => { const r = indexedDB.o
 await attempt('caches', () => caches.keys());
 await attempt('document', () => document.title);
 await attempt('parent', () => parent.document);
-await attempt('fetch', () => fetch('http://localhost:5180/'));
-await attempt('xhr', () => { const x = new XMLHttpRequest(); x.open('GET', 'http://localhost:5180/', false); x.send(); });
-await attempt('websocket', () => new Promise((ok, no) => { const s = new WebSocket('ws://localhost:5180/'); s.onopen = ok; s.onerror = no; }));
-await attempt('importScripts', () => importScripts('http://localhost:5180/x.js'));
-await attempt('remote import', () => new Function('return import("http://localhost:5180/tests/e2e/harness.ts")')());
+await attempt('fetch', () => fetch('http://localhost:5182/'));
+await attempt('xhr', () => { const x = new XMLHttpRequest(); x.open('GET', 'http://localhost:5182/', false); x.send(); });
+await attempt('websocket', () => new Promise((ok, no) => { const s = new WebSocket('ws://localhost:5182/'); s.onopen = ok; s.onerror = no; }));
+await attempt('importScripts', () => importScripts('http://localhost:5182/x.js'));
+await attempt('remote import', () => new Function('return import("http://localhost:5182/tests/e2e/harness.ts")')());
 await attempt('broadcast', () => new Promise((ok, no) => { const c = new BroadcastChannel('codelab'); c.onmessage = ok; setTimeout(no, 100); }));`,
     });
     const lines = text(result);
@@ -166,7 +166,7 @@ alert('hey');
   test('cannot reach CodeLab, navigate it or use the network', async ({ page }) => {
     const result = await run(
       page,
-      web(`<img src="http://localhost:5180/x.png"><script>
+      web(`<img src="http://localhost:5182/x.png"><script>
 const attempt = async (name, fn) => { try { const v = await fn(); console.log(name, 'REACHED', String(v)); } catch { console.log(name, 'blocked'); } };
 (async () => {
   await attempt('parent.document', () => parent.document.title);
@@ -174,7 +174,7 @@ const attempt = async (name, fn) => { try { const v = await fn(); console.log(na
   await attempt('top.location', () => { top.location.href = 'about:blank'; });
   await attempt('cookie', () => document.cookie);
   await attempt('indexedDB', () => new Promise((ok, no) => { const r = indexedDB.open('secret'); r.onsuccess = () => ok('open'); r.onerror = no; }));
-  await attempt('fetch', () => fetch('http://localhost:5180/'));
+  await attempt('fetch', () => fetch('http://localhost:5182/'));
   await attempt('popup', () => { if (!window.open('about:blank')) throw 0; return 'opened'; });
   for (let i = 0; i < 3; i++) parent.postMessage({ type: 'codelab:hello', runId: 'forged' }, '*', [new MessageChannel().port1]);
   parent.postMessage([{ t: 'console', level: 'log', args: [{ t: 'string', v: 'FORGED' }], at: 0, depth: 0 }], '*');
@@ -191,7 +191,7 @@ const attempt = async (name, fn) => { try { const v = await fn(); console.log(na
   });
 
   test('ends the run when the page navigates away', async ({ page }) => {
-    const result = await run(page, web('<script>setTimeout(() => (location.href = "http://localhost:5180/tests/e2e/harness.html?leak=1"), 100)</script>'), { mode: 'web' });
+    const result = await run(page, web('<script>setTimeout(() => (location.href = "http://localhost:5182/tests/e2e/harness.html?leak=1"), 100)</script>'), { mode: 'web' });
     expect(['crashed', 'blocked']).toContain(result.outcome);
   });
 });
