@@ -1,21 +1,25 @@
 import clsx from 'clsx';
-import { FileCode2, Files, MonitorPlay, SquareTerminal, X } from 'lucide-react';
+import { FileCode2, Files, MonitorPlay, SquareTerminal } from 'lucide-react';
+import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { Tooltip } from 'radix-ui';
-import { useEffect, useState } from 'react';
-import { Group, Panel, Separator, type Layout } from 'react-resizable-panels';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Group, Panel, Separator, useGroupRef, usePanelRef, type Layout } from 'react-resizable-panels';
 import { STARTERS } from '@/core/projects/create';
 import { ConsolePane } from '@/features/console/ConsolePane';
 import { EditorPane } from '@/features/editor/EditorPane';
+import { CommandPalette } from '@/features/palette/CommandPalette';
 import { ProjectsDialog } from '@/features/projects/ProjectsDialog';
 import { TemplatesDialog } from '@/features/projects/TemplatesDialog';
 import { PreviewPane } from '@/features/preview/PreviewPane';
+import { SettingsDialog } from '@/features/settings/SettingsDialog';
 import { startBackgroundWork } from '@/state/background';
 import { useLayout, type MobileView, type PanelId } from '@/state/layout';
-import { useNotices } from '@/state/notices';
 import { useRun } from '@/state/run';
+import { useSettings } from '@/state/settings';
 import { openLastProject, useWorkspace } from '@/state/workspace';
 import { Button } from '@/ui/controls';
 import { t } from '@/ui/strings';
+import { Notices } from './Notices';
 import { Sidebar } from './Sidebar';
 import { StatusBar } from './StatusBar';
 import { TopBar } from './TopBar';
@@ -26,6 +30,8 @@ export function App() {
   const [failed, setFailed] = useState(false);
   const mode = useWorkspace((s) => s.project?.mode);
   const readOnly = useWorkspace((s) => s.readOnly);
+  const mobile = useMobile();
+  const focus = useLayout((s) => s.focus) && !mobile;
   useShortcuts();
 
   useEffect(() => startBackgroundWork(), []);
@@ -35,9 +41,9 @@ export function App() {
   }, []);
 
   return (
-    <Tooltip.Provider delayDuration={500} skipDelayDuration={200}>
+    <Providers>
       <div className="flex h-dvh flex-col">
-        <TopBar />
+        {!focus && <TopBar />}
         {readOnly && (
           <p role="status" className="shrink-0 border-b border-line bg-raised px-3 py-1.5 text-warn">
             {t.projects.readOnly}
@@ -53,28 +59,59 @@ export function App() {
           {mode && <Workbench web={mode === 'web'} />}
         </main>
         <MobileNav web={mode === 'web'} />
-        <StatusBar />
+        {!focus && <StatusBar />}
       </div>
+      <CommandPalette />
+      <SettingsDialog />
       <ProjectsDialog />
       <TemplatesDialog />
       <Notices />
-    </Tooltip.Provider>
+    </Providers>
   );
 }
+
+function Providers({ children }: { children: ReactNode }) {
+  const animations = useSettings((s) => s.animations);
+  return (
+    <LazyMotion features={domAnimation} strict>
+      <MotionConfig reducedMotion="user" transition={{ duration: animations ? 0.14 : 0 }}>
+        <Tooltip.Provider delayDuration={500} skipDelayDuration={200}>
+          {children}
+        </Tooltip.Provider>
+      </MotionConfig>
+    </LazyMotion>
+  );
+}
+
+/** Share of the first panel in each group, in percent. */
+const FIRST_SIZES = { editor: { web: 46, script: 58 }, preview: 68 };
+const SIDEBAR_PX = 240;
 
 /**
  * All panels stay mounted in the same place at all times. Maximizing, hiding and the mobile views
  * only change CSS, because moving an iframe in the document would reload the previewed page.
  */
 function Workbench({ web }: { web: boolean }) {
-  const { sidebar, preview, output, maximized, mobileView, sizes, saveSizes } = useLayout();
+  const { sidebar, preview, output, maximized, mobileView, focus, resets, sizes, saveSizes } = useLayout();
   const mobile = useMobile();
   const status = useRun((s) => s.status);
   const direction = output === 'right' ? 'horizontal' : 'vertical';
   const showPreview = web && preview;
-  const showSidebar = !mobile && sidebar && !maximized;
+  const showSidebar = !mobile && sidebar && !maximized && !focus;
   const onSaved = (group: string) => (layout: Layout) => saveSizes(group, layout);
   const main = `main:${web ? 'web' : 'script'}`;
+  const editorShare = FIRST_SIZES.editor[web ? 'web' : 'script'];
+  const sidebarPanel = usePanelRef();
+  const mainGroup = useGroupRef();
+  const resultsGroup = useGroupRef();
+  // Mounting the groups again would be simpler, but it would also reload the previewed page.
+  useEffect(() => {
+    if (!resets) return;
+    sidebarPanel.current?.resize(SIDEBAR_PX);
+    mainGroup.current?.setLayout({ editor: editorShare, results: 100 - editorShare });
+    if (web) resultsGroup.current?.setLayout({ preview: FIRST_SIZES.preview, console: 100 - FIRST_SIZES.preview });
+    // Only a restore should do this, not a change of project mode.
+  }, [resets]);
   /** A maximized panel covers the whole work area; the others stay in place, but hidden. */
   const placement = (id: PanelId) => {
     const shown = mobile ? mobileView === id : maximized === id;
@@ -99,15 +136,15 @@ function Workbench({ web }: { web: boolean }) {
         onLayoutChanged={(layout) => layout.sidebar && saveSizes('shell', layout)}
       >
         {showSidebar && (
-          <Panel id="sidebar" defaultSize={240} minSize={180} maxSize={460} groupResizeBehavior="preserve-pixel-size">
+          <Panel id="sidebar" panelRef={sidebarPanel} defaultSize={SIDEBAR_PX} minSize={180} maxSize={460} groupResizeBehavior="preserve-pixel-size">
             <Sidebar />
           </Panel>
         )}
         {showSidebar && <Separator aria-label="Resize sidebar" className="w-px bg-line outline-none focus-visible:bg-accent" />}
         <Panel id="work" minSize="30%">
           <div className="relative h-full">
-            <Group key={main} orientation={direction} defaultLayout={sizes[main]} onLayoutChanged={onSaved(main)}>
-              <Panel id="editor" defaultSize={web ? '46%' : '58%'} minSize="15%">
+            <Group key={main} groupRef={mainGroup} orientation={direction} defaultLayout={sizes[main]} onLayoutChanged={onSaved(main)}>
+              <Panel id="editor" defaultSize={`${editorShare}%`} minSize="15%">
                 <div className={placement('editor')}>
                   <EditorPane />
                 </div>
@@ -119,9 +156,9 @@ function Workbench({ web }: { web: boolean }) {
                 className={clsx('rail outline-none focus-visible:bg-accent', direction === 'horizontal' ? 'w-[2px]' : 'h-[2px]')}
               />
               <Panel id="results" minSize="15%">
-                <Group orientation="vertical" defaultLayout={showPreview ? sizes.results : undefined} onLayoutChanged={showPreview ? onSaved('results') : undefined}>
+                <Group groupRef={resultsGroup} orientation="vertical" defaultLayout={showPreview ? sizes.results : undefined} onLayoutChanged={showPreview ? onSaved('results') : undefined}>
                   {web && (
-                    <Panel id="preview" defaultSize="68%" minSize="15%" className={clsx(!showPreview && !mobile && 'hidden!')}>
+                    <Panel id="preview" defaultSize={`${FIRST_SIZES.preview}%`} minSize="15%" className={clsx(!showPreview && !mobile && 'hidden!')}>
                       <div className={placement('preview')}>
                         <PreviewPane />
                       </div>
@@ -166,25 +203,5 @@ function MobileNav({ web }: { web: boolean }) {
         </button>
       ))}
     </nav>
-  );
-}
-
-function Notices() {
-  const { notices, dismiss } = useNotices();
-  return (
-    <div aria-live="polite" className="fixed right-3 bottom-9 z-50 flex w-80 max-w-[calc(100vw-1.5rem)] flex-col gap-2 max-md:bottom-17">
-      {notices.map(({ id, kind, message }) => (
-        <div
-          key={id}
-          role={kind === 'error' ? 'alert' : 'status'}
-          className={clsx('flex items-start gap-2 rounded-md border bg-raised py-2 pr-1.5 pl-3', kind === 'error' ? 'border-error' : 'border-line')}
-        >
-          <p className="min-w-0 flex-1 break-words">{message}</p>
-          <button type="button" aria-label={t.close} className="rounded p-1 text-muted hover:text-text" onClick={() => dismiss(id)}>
-            <X size={13} aria-hidden />
-          </button>
-        </div>
-      ))}
-    </div>
   );
 }

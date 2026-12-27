@@ -12,39 +12,56 @@ export const VIEWPORTS: Record<Exclude<ViewportPreset, 'fit' | 'custom'>, { widt
   mobile: { width: 390, height: 844 },
 };
 
-interface LayoutStore {
+interface LayoutValues {
   sidebar: boolean;
   sidebarView: 'files' | 'snippets';
   preview: boolean;
   /** Where results appear in relation to the editor. */
   output: 'right' | 'bottom';
   maximized: PanelId | null;
+  /** Only code and results: no bars and no sidebar. */
+  focus: boolean;
   consoleTab: 'console' | 'problems' | 'compiled';
   mobileView: MobileView;
   viewport: ViewportPreset;
   customViewport: { width: number; height: number };
   /** Panel sizes by group, as percentages. */
   sizes: Record<string, Record<string, number>>;
-  set(changes: Partial<Omit<LayoutStore, 'set' | 'toggleMaximized' | 'saveSizes'>>): void;
+  /** Goes up when the layout is restored, so mounted panels return to their first size. */
+  resets: number;
+}
+
+interface LayoutStore extends LayoutValues {
+  set(changes: Partial<LayoutValues>): void;
   toggleMaximized(panel: PanelId): void;
+  toggleFocus(): void;
+  reset(): void;
   saveSizes(group: string, sizes: Record<string, number>): void;
 }
+
+const DEFAULT_LAYOUT: LayoutValues = {
+  sidebar: true,
+  sidebarView: 'files',
+  preview: true,
+  output: 'right',
+  maximized: null,
+  focus: false,
+  consoleTab: 'console',
+  mobileView: 'editor',
+  viewport: 'fit',
+  customViewport: { width: 600, height: 600 },
+  sizes: {},
+  resets: 0,
+};
 
 export const useLayout = create<LayoutStore>()(
   persist(
     (set) => ({
-      sidebar: true,
-      sidebarView: 'files',
-      preview: true,
-      output: 'right',
-      maximized: null,
-      consoleTab: 'console',
-      mobileView: 'editor',
-      viewport: 'fit',
-      customViewport: { width: 600, height: 600 },
-      sizes: {},
+      ...DEFAULT_LAYOUT,
       set: (changes) => set(changes),
       toggleMaximized: (panel) => set((state) => ({ maximized: state.maximized === panel ? null : panel })),
+      toggleFocus: () => set((state) => ({ focus: !state.focus, maximized: null })),
+      reset: () => set((state) => ({ ...DEFAULT_LAYOUT, resets: state.resets + 1 })),
       saveSizes: (group, sizes) => set((state) => ({ sizes: { ...state.sizes, [group]: sizes } })),
     }),
     {

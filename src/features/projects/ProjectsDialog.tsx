@@ -85,7 +85,7 @@ function ProjectList() {
           const Icon = modeIcon(project.mode);
           const files = Object.values(project.nodes).filter((node) => node.kind === 'file').length;
           return (
-            <li key={project.id} className="group flex items-center gap-2 rounded px-2 focus-within:bg-selection/50 hover:bg-selection/50">
+            <li key={project.id} className="group flex items-center gap-2 rounded px-2 focus-within:bg-selection/50 focus-within:[--c-muted:var(--c-text)] hover:bg-selection/50 hover:[--c-muted:var(--c-text)]">
               <Icon size={16} strokeWidth={1.75} aria-hidden className="shrink-0 text-muted" />
               {renaming === project.id ? (
                 <input

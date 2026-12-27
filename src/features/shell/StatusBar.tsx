@@ -1,6 +1,7 @@
 import { CircleX, HardDrive } from 'lucide-react';
 import { languageOf } from '@/core/languages/registry';
 import { useEditorStatus } from '@/features/editor/EditorPane';
+import { openDialog, openPalette } from '@/state/dialogs';
 import { useLayout } from '@/state/layout';
 import { useRun } from '@/state/run';
 import { useSettings } from '@/state/settings';
@@ -13,6 +14,7 @@ export function StatusBar() {
   const active = useWorkspace((s) => (s.project?.activeId ? s.project.nodes[s.project.activeId] : undefined));
   const saveState = useWorkspace((s) => s.saveState);
   const tabSize = useSettings((s) => s.tabSize);
+  const readOnly = useWorkspace((s) => s.readOnly);
   const problems = useRun((s) => s.problems.length);
   return (
     <footer className="flex h-6 shrink-0 items-center gap-4 border-t border-line bg-surface px-3 text-2xs text-muted max-md:hidden">
@@ -34,8 +36,12 @@ export function StatusBar() {
             {t.status.cursor(line, column)}
             {selected > 0 && ` (${t.status.selected(selected)})`}
           </span>
-          <span>{t.status.spaces(tabSize)}</span>
-          <span>{languageOf(active.name)?.label}</span>
+          <button type="button" title={t.palette.commands.settings} className="hover:text-text" onClick={() => openDialog('settings')}>
+            {t.status.spaces(tabSize)}
+          </button>
+          <button type="button" title={t.palette.commands.language} disabled={readOnly} className="enabled:hover:text-text" onClick={() => openPalette('language')}>
+            {languageOf(active.name)?.label}
+          </button>
         </div>
       )}
     </footer>

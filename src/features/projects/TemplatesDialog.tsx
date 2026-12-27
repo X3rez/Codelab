@@ -58,7 +58,7 @@ function Gallery() {
               <ul className="grid sm:grid-cols-2">
                 {group.map((template) => (
                   <li key={template.id}>
-                    <button type="button" disabled={loading} onClick={() => void choose(template)} className="h-full w-full rounded px-2 py-1.5 text-left hover:bg-selection">
+                    <button type="button" disabled={loading} onClick={() => void choose(template)} className="h-full w-full rounded px-2 py-1.5 text-left hover:bg-selection hover:[--c-muted:var(--c-text)]">
                       <span className="block font-medium">{template.name}</span>
                       <span className="block text-xs text-muted">{template.description}</span>
                     </button>

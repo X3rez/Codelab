@@ -26,3 +26,8 @@ export function notify(message: string, kind: Notice['kind'] = 'info'): void {
 }
 
 export const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+/** Does something started by the user and shows its problem, if any, instead of losing it. */
+export function attemptAsync(action: () => unknown): void {
+  void (async () => action())().catch((error: unknown) => notify(errorMessage(error), 'error'));
+}

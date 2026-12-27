@@ -37,6 +37,8 @@ export function languageOf(name: string): LanguageDefinition | undefined {
   return byExtension.get(extensionOf(name));
 }
 
+export const languages = (): LanguageDefinition[] => [...definitions.values()];
+
 export const supportedExtensions = (): string[] => [...byExtension.keys()];
 
 /** Files that can be the starting point of a run. */

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { openDatabase, ProjectRepository, SnippetRepository } from '@/core/storage/database';
-import { cloneProject, createProject } from '@/core/projects/create';
+import { cloneProject, createProject, entryOf } from '@/core/projects/create';
+import { languages } from '@/core/languages/registry';
 import type { FileContents, Project, ProjectSeed } from '@/core/projects/types';
 import type { SourceFile } from '@/core/toolchain/types';
 import { createNode, duplicateNode, LIMITS, listFiles, moveNode, pathOf, removeNode, renameNode, VfsError, type VfsNode, type VfsNodes } from '@/core/vfs/vfs';
@@ -233,6 +234,18 @@ export function addNode(input: { parentId: string | null; name: string; kind: Vf
 
 export function renameItem(id: string, name: string): void {
   updateProject({ nodes: renameNode(editable().nodes, id, name) });
+}
+
+/** The extension decides a file's language, so changing the language renames the file. */
+export function changeLanguage(id: string, language: string): void {
+  const project = editable();
+  const node = project.nodes[id];
+  const extension = languages().find((item) => item.id === language)?.extensions[0];
+  if (!node || !extension) return;
+  const nodes = renameNode(project.nodes, id, `${node.name.replace(/\.[^.]+$/, '')}.${extension}`);
+  // A script project is named after the language of the file it starts from.
+  const starts = project.mode !== 'web' && entryOf(project) === pathOf(project.nodes, id);
+  updateProject({ nodes, ...(starts && (language === 'javascript' || language === 'typescript') && { mode: language }) });
 }
 
 export function moveItem(id: string, parentId: string | null, index: number): void {

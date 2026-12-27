@@ -1,12 +1,43 @@
 import clsx from 'clsx';
 import { Search, X, type LucideIcon } from 'lucide-react';
+import * as m from 'motion/react-m';
 import { Dialog, DropdownMenu, ContextMenu, Tooltip } from 'radix-ui';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { isMac } from './platform';
 import { t } from './strings';
 
-const isMac = /Mac|iP(hone|ad)/.test(navigator.platform);
 /** "Mod+Enter" -> "⌘ Enter" or "Ctrl Enter". */
 export const shortcut = (keys: string): string => keys.replace('Mod', isMac ? '⌘' : 'Ctrl').replaceAll('+', ' ');
+
+/** How windows enter: quick enough to never wait for it. They leave at once. */
+export const APPEAR = { initial: { opacity: 0, y: -6 }, animate: { opacity: 1, y: 0 } };
+
+/** What should get focus back: the element in use, or the button behind an open menu, because the menu is about to disappear. */
+function focusOrigin(): HTMLElement | null {
+  const active = document.activeElement;
+  const menu = active?.closest('[role="menu"]');
+  const origin = menu ? document.getElementById(menu.getAttribute('aria-labelledby') ?? '') : active;
+  return origin instanceof HTMLElement ? origin : null;
+}
+
+/**
+ * Dialog content that gives focus back when it closes. Radix only does that for its own trigger buttons,
+ * and these windows also open from shortcuts, menus and commands.
+ */
+export function DialogBody({ onCloseAutoFocus, ...props }: ComponentProps<typeof Dialog.Content>) {
+  // Read while rendering: once mounted, the window's own field already has focus.
+  const [origin] = useState(focusOrigin);
+  return (
+    <Dialog.Content
+      {...props}
+      onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        if (origin?.isConnected) origin.focus();
+        onCloseAutoFocus?.(event);
+      }}
+    />
+  );
+}
 
 export function Tip({ label, keys, children }: { label: string; keys?: string; children: ReactNode }) {
   return (
@@ -67,7 +98,7 @@ export function Button({ variant = 'plain', className, ...props }: ComponentProp
 }
 
 const MENU = 'z-50 min-w-48 rounded-md border border-line bg-raised p-1 text-sm text-text';
-const ITEM = 'flex h-7 cursor-default items-center gap-2 rounded px-2 outline-none select-none data-disabled:opacity-40 data-highlighted:bg-selection pointer-coarse:h-10';
+const ITEM = 'flex h-7 cursor-default items-center gap-2 rounded px-2 outline-none select-none data-disabled:opacity-40 data-highlighted:bg-selection data-highlighted:[--c-muted:var(--c-text)] pointer-coarse:h-10';
 
 export interface MenuItem {
   label: string;
@@ -85,7 +116,12 @@ export type MenuEntry = MenuItem | string | null;
 function entries(items: readonly MenuEntry[], Menu: typeof DropdownMenu | typeof ContextMenu) {
   return items.map((item, index) => {
     if (item === null) return <Menu.Separator key={index} className="mx-1 my-1 h-px bg-line" />;
-    if (typeof item === 'string') return <Menu.Label key={index} className="px-2 pt-1.5 pb-1 text-xs text-muted">{item}</Menu.Label>;
+    if (typeof item === 'string')
+      return (
+        <Menu.Label key={index} className="px-2 pt-1.5 pb-1 text-xs text-muted">
+          {item}
+        </Menu.Label>
+      );
     const { icon: Icon } = item;
     return (
       <Menu.Item key={index} disabled={item.disabled} onSelect={item.onSelect} className={clsx(ITEM, item.danger && 'text-error')}>
@@ -130,7 +166,7 @@ export function ConfirmDialog(props: { open: boolean; title: string; description
     <Dialog.Root open={props.open} onOpenChange={(open) => !open && props.onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content role="alertdialog" className="fixed top-1/3 left-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/3 rounded-lg border border-line bg-raised p-5">
+        <DialogBody role="alertdialog" className="fixed top-1/3 left-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/3 rounded-lg border border-line bg-raised p-5">
           <Dialog.Title className="text-base font-semibold text-text">{props.title}</Dialog.Title>
           <Dialog.Description className="mt-1.5 text-sm text-muted">{props.description}</Dialog.Description>
           <div className="mt-5 flex justify-end gap-2">
@@ -145,7 +181,7 @@ export function ConfirmDialog(props: { open: boolean; title: string; description
               {props.action}
             </Button>
           </div>
-        </Dialog.Content>
+        </DialogBody>
       </Dialog.Portal>
     </Dialog.Root>
   );
@@ -157,26 +193,31 @@ export function Modal(props: { open: boolean; onClose(): void; title: string; de
     <Dialog.Root open={props.open} onOpenChange={(open) => !open && props.onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content
+        <DialogBody
+          asChild
           {...(!props.description && { 'aria-describedby': undefined })}
           // Fields that use Escape themselves, such as a rename, mark it so the window stays open.
           onEscapeKeyDown={(event) => event.target instanceof HTMLElement && event.target.dataset.ownEscape !== undefined && event.preventDefault()}
-          className={clsx(
-            'fixed top-[8vh] left-1/2 z-50 flex max-h-[84vh] w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col rounded-lg border border-line bg-raised outline-none',
-            props.wide ? 'max-w-3xl' : 'max-w-lg',
-          )}
         >
-          <header className="flex shrink-0 items-start gap-4 pt-4 pr-3 pb-3 pl-5">
-            <div className="min-w-0 flex-1">
-              <Dialog.Title className="text-base font-semibold">{props.title}</Dialog.Title>
-              {props.description && <Dialog.Description className="text-muted">{props.description}</Dialog.Description>}
-            </div>
-            <Dialog.Close aria-label={t.close} className="grid size-7 shrink-0 place-items-center rounded text-muted hover:bg-surface hover:text-text pointer-coarse:size-9">
-              <X size={15} aria-hidden />
-            </Dialog.Close>
-          </header>
-          {props.children}
-        </Dialog.Content>
+          <m.div
+            {...APPEAR}
+            className={clsx(
+              'fixed top-[8vh] left-1/2 z-50 flex max-h-[84vh] w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col rounded-lg border border-line bg-raised outline-none',
+              props.wide ? 'max-w-3xl' : 'max-w-lg',
+            )}
+          >
+            <header className="flex shrink-0 items-start gap-4 pt-4 pr-3 pb-3 pl-5">
+              <div className="min-w-0 flex-1">
+                <Dialog.Title className="text-base font-semibold">{props.title}</Dialog.Title>
+                {props.description && <Dialog.Description className="text-muted">{props.description}</Dialog.Description>}
+              </div>
+              <Dialog.Close aria-label={t.close} className="grid size-7 shrink-0 place-items-center rounded text-muted hover:bg-surface hover:text-text pointer-coarse:size-9">
+                <X size={15} aria-hidden />
+              </Dialog.Close>
+            </header>
+            {props.children}
+          </m.div>
+        </DialogBody>
       </Dialog.Portal>
     </Dialog.Root>
   );

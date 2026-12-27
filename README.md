@@ -12,6 +12,20 @@ An interactive code playground that runs entirely in the browser. Write, run and
 | `npm test` | Unit tests |
 | `npm run test:e2e` | Build and run the browser tests (needs Google Chrome) |
 
+## Shortcuts
+
+| Keys | Action |
+|---|---|
+| Ctrl/Cmd + Enter | Run |
+| Ctrl/Cmd + S | Save |
+| Ctrl/Cmd + K | Command palette |
+| Ctrl/Cmd + B | Show or hide the sidebar |
+| Ctrl/Cmd + , | Settings |
+| Shift + Alt + F | Format the document |
+| Shift + Alt + Z | Focus mode |
+
+While focus is inside a previewed page, the page receives the keys and these shortcuts do not work. Click outside the page first. Monaco's own two-step shortcuts that start with Ctrl/Cmd + K are not available.
+
 ## How code runs
 
 **Scripts** run in a Web Worker created by a hidden iframe with `sandbox="allow-scripts"`. The iframe has an opaque origin and the Worker inherits it, so user code cannot reach CodeLab's page, IndexedDB or localStorage. Each run gets a new Worker.

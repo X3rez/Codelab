@@ -69,6 +69,41 @@
   }
 }
 
+.switch {
+  display: block;
+  position: relative;
+  width: 32px;
+  height: 18px;
+  flex: none;
+  appearance: none;
+  border: 1px solid var(--c-muted);
+  border-radius: 9px;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    border-color 120ms;
+}
+.switch::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 10px;
+  border-radius: 50%;
+  background: var(--c-muted);
+  transition: transform 120ms;
+}
+.switch:checked {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+}
+.switch:checked::before {
+  background: var(--c-on-accent);
+  transform: translateX(14px);
+}
+.switch:focus-visible {
+  outline-offset: 2px;
+}
+
 /* The run rail: the divider between code and results doubles as the state of the last run. */
 .rail {
   position: relative;

@@ -1,13 +1,15 @@
-import { Maximize2, Minimize2, WandSparkles, X } from 'lucide-react';
+import { Maximize2, Minimize2, Play, Shrink, WandSparkles, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SHORTCUTS } from '@/core/commands/shortcuts';
+import { useMobile } from '@/features/shell/useMobile';
 import type { EditorEngine } from '@/editor/engine';
 import { listFiles, pathOf } from '@/core/vfs/vfs';
 import { getEngine, setEngine } from '@/state/actions';
 import { create } from 'zustand';
 import { useLayout } from '@/state/layout';
 import { notify } from '@/state/notices';
-import { useRun } from '@/state/run';
+import { run, useRun } from '@/state/run';
 import { useSettings } from '@/state/settings';
 import { closeTab, openFile, setContent, useWorkspace } from '@/state/workspace';
 import { Button, IconButton } from '@/ui/controls';
@@ -121,6 +123,8 @@ function Tabs() {
   const project = useWorkspace((s) => s.project);
   const dirty = useWorkspace((s) => s.dirty);
   const maximized = useLayout((s) => s.maximized);
+  const mobile = useMobile();
+  const focus = useLayout((s) => s.focus) && !mobile;
   const list = useRef<HTMLDivElement>(null);
   const tabs = useMemo(() => (project?.openTabs ?? []).flatMap((id) => project?.nodes[id] ?? []), [project?.openTabs, project?.nodes]);
   const activeId = project?.activeId;
@@ -179,7 +183,10 @@ function Tabs() {
         })}
       </div>
       <div className="flex items-center px-1">
-        <IconButton icon={WandSparkles} label={t.format} keys="Shift+Alt+F" disabled={!activeId} onClick={() => void getEngine()?.format()} />
+        {/* Focus mode hides the top bar, so its two essential actions move here. */}
+        {focus && <IconButton icon={Play} label={t.run} keys={SHORTCUTS.run} className="text-accent!" onClick={run} />}
+        {focus && <IconButton icon={Shrink} label={t.layout.leaveFocus} keys={SHORTCUTS.focus} onClick={() => useLayout.getState().toggleFocus()} />}
+        <IconButton icon={WandSparkles} label={t.format} keys={SHORTCUTS.format} disabled={!activeId} onClick={() => void getEngine()?.format()} />
         <IconButton
           className="max-md:hidden"
           icon={maximized === 'editor' ? Minimize2 : Maximize2}
